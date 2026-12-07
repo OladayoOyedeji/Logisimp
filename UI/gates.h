@@ -26,17 +26,6 @@ namespace gui
             sprites.drawSprite(painter, 0, 0,
                                screenX - drawWidth / 2, screenY - drawHeight / 2,
                                drawWidth, drawHeight);
-
-            QPen gridPen(QColor(0, 0, 250));
-
-            painter.setPen(gridPen);
-
-            double screenWidth = width * zoom;
-            double screenHeight = height * zoom;
-
-            painter.drawRect(screenX - screenWidth / 2.0,
-                             screenY - screenHeight / 2.0,
-                             screenWidth, screenHeight);
         }
 
         bool contains(double worldX, double worldY) const
@@ -45,6 +34,47 @@ namespace gui
                 worldX <= x + width / 2.0 &&
                 worldY >= y - height / 2.0 &&
                 worldY <= y + height / 2.0;
+        }
+
+        QString getType() const override
+        {
+            return "AndGate";
+        }
+    };
+
+    class NandGate : public Gate
+    {
+    public:
+        NandGate()
+        {
+            numInputs = 2;
+
+            inputPorts.push_back(new Port(this, -width / 2, -12, PortType::INPUT));
+            inputPorts.push_back(new Port(this, -width / 2, 12, PortType::INPUT));
+            outputPorts.push_back(new Port(this, width / 2, 0, PortType::OUTPUT));
+        }
+
+        void draw(QPainter &painter, Spritesheet &sprites, double screenX, double screenY, double zoom) override
+        {
+            double drawWidth = width * zoom;
+            double drawHeight = height * zoom;
+
+            sprites.drawSprite(painter, 0, 1,
+                               screenX - drawWidth / 2, screenY - drawHeight / 2,
+                               drawWidth, drawHeight);
+        }
+
+        bool contains(double worldX, double worldY) const
+        {
+            return worldX >= x - width / 2.0 &&
+                   worldX <= x + width / 2.0 &&
+                   worldY >= y - height / 2.0 &&
+                   worldY <= y + height / 2.0;
+        }
+
+        QString getType() const override
+        {
+            return "NandGate";
         }
     };
 
@@ -68,17 +98,6 @@ namespace gui
             sprites.drawSprite(painter, 0, 2,
                                screenX - drawWidth / 2, screenY - drawHeight / 2,
                                drawWidth, drawHeight);
-
-            QPen gridPen(QColor(0, 250, 0));
-
-            painter.setPen(gridPen);
-
-            double screenWidth = width * zoom;
-            double screenHeight = height * zoom;
-
-            painter.drawRect(screenX - screenWidth / 2.0,
-                             screenY - screenHeight / 2.0,
-                             screenWidth, screenHeight);
         }
 
         bool contains(double worldX, double worldY) const
@@ -88,6 +107,119 @@ namespace gui
                 worldY >= y - height / 2.0 &&
                 worldY <= y + height / 2.0;
         };
+
+        QString getType() const override
+        {
+            return "OrGate";
+        }
+    };
+
+    class XorGate : public Gate
+    {
+    public:
+        XorGate()
+        {
+            numInputs = 2;
+
+            inputPorts.push_back(new Port(this, -width / 2, -12, PortType::INPUT));
+            inputPorts.push_back(new Port(this, -width / 2, 12, PortType::INPUT));
+            outputPorts.push_back(new Port(this, width / 2, 0, PortType::OUTPUT));
+        }
+
+        void draw(QPainter &painter, Spritesheet &sprites, double screenX, double screenY, double zoom) override
+        {
+            double drawWidth = width * zoom;
+            double drawHeight = height * zoom;
+
+            sprites.drawSprite(painter, 0, 3,
+                               screenX - drawWidth / 2, screenY - drawHeight / 2,
+                               drawWidth, drawHeight);
+        }
+
+        bool contains(double worldX, double worldY) const
+        {
+            return worldX >= x - width / 2.0 &&
+                   worldX <= x + width / 2.0 &&
+                   worldY >= y - height / 2.0 &&
+                   worldY <= y + height / 2.0;
+        }
+
+        QString getType() const override
+        {
+            return "XorGate";
+        }
+    };
+
+    class NorGate : public Gate
+    {
+    public:
+        NorGate()
+        {
+            numInputs = 2;
+
+            inputPorts.push_back(new Port(this, -width / 2, -12, PortType::INPUT));
+            inputPorts.push_back(new Port(this, -width / 2, 12, PortType::INPUT));
+            outputPorts.push_back(new Port(this, width / 2, 0, PortType::OUTPUT));
+        }
+
+        void draw(QPainter &painter, Spritesheet &sprites, double screenX, double screenY, double zoom) override
+        {
+            double drawWidth = width * zoom;
+            double drawHeight = height * zoom;
+
+            sprites.drawSprite(painter, 1, 0,
+                               screenX - drawWidth / 2, screenY - drawHeight / 2,
+                               drawWidth, drawHeight);
+        }
+
+        bool contains(double worldX, double worldY) const
+        {
+            return worldX >= x - width / 2.0 &&
+                   worldX <= x + width / 2.0 &&
+                   worldY >= y - height / 2.0 &&
+                   worldY <= y + height / 2.0;
+        }
+
+        QString getType() const override
+        {
+            return "NorGate";
+        }
+    };
+
+    class XnorGate : public Gate
+    {
+    public:
+        XnorGate()
+        {
+            numInputs = 2;
+
+            inputPorts.push_back(new Port(this, -width / 2, -12, PortType::INPUT));
+            inputPorts.push_back(new Port(this, -width / 2, 12, PortType::INPUT));
+            outputPorts.push_back(new Port(this, width / 2, 0, PortType::OUTPUT));
+        }
+
+        void draw(QPainter &painter, Spritesheet &sprites, double screenX, double screenY, double zoom) override
+        {
+            double drawWidth = width * zoom;
+            double drawHeight = height * zoom;
+
+            sprites.drawSprite(painter, 1, 1,
+                               screenX - drawWidth / 2, screenY - drawHeight / 2,
+                               drawWidth, drawHeight);
+        }
+
+        bool contains(double worldX, double worldY) const
+        {
+            return worldX >= x - width / 2.0 &&
+                   worldX <= x + width / 2.0 &&
+                   worldY >= y - height / 2.0 &&
+                   worldY <= y + height / 2.0;
+        }
+
+        QString getType() const override
+        {
+            return "XnorGate";
+        }
     };
 
     class NotGate : public Gate
@@ -109,17 +241,6 @@ namespace gui
             sprites.drawSprite(painter, 1, 2,
                                screenX - drawWidth / 2, screenY - drawHeight / 2,
                                drawWidth, drawHeight);
-
-            QPen gridPen(QColor(250, 0, 0));
-
-            painter.setPen(gridPen);
-
-            double screenWidth = width * zoom;
-            double screenHeight = height * zoom;
-
-            painter.drawRect(screenX - screenWidth / 2.0,
-                             screenY - screenHeight / 2.0,
-                             screenWidth, screenHeight);
         }
 
         bool contains(double worldX, double worldY) const
@@ -129,7 +250,14 @@ namespace gui
                 worldY >= y - height / 2.0 &&
                 worldY <= y + height / 2.0;
         }
+
+        QString getType() const override
+        {
+            return "NotGate";
+        }
     };
+
+
 
     class InputPin : public Gate
     {
@@ -183,6 +311,11 @@ namespace gui
                 worldX <= x + width / 2.0 &&
                 worldY >= y - height / 2.0 &&
                 worldY <= y + height / 2.0;
+        }
+
+        QString getType() const override
+        {
+            return "InputPin";
         }
     };
 
@@ -242,6 +375,11 @@ namespace gui
         void setDisplayColor(const QColor &color)
         {
             displayColor = color;
+        }
+
+        QString getType() const override
+        {
+            return "Gate";
         }
     private:
         QColor displayColor = QColor(128, 128, 128);

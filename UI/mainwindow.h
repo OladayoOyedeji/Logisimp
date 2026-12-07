@@ -23,9 +23,8 @@ public:
 
 
 private slots:
-    void on_SettingsButton_clicked();
-
-    void on_AndButton_clicked();
+    void on_actionOpen_triggered();
+    void on_actionSaveAs_triggered();
 
 private:
     Ui::MainWindow *ui;

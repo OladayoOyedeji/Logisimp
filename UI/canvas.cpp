@@ -7,6 +7,10 @@
 #include "camera.h"
 
 #include <iostream>
+#include <QHash>
+#include <QSet>
+#include <algorithm>
+#include <iterator>
 
 namespace gui
 {
@@ -15,6 +19,7 @@ namespace gui
           spriteSheet("resources/Logisimp-spritesheet.png")
     {
         setFocusPolicy(Qt::StrongFocus);
+        setMouseTracking(true);
 
         // Create Logical Circuit
         ::Circuit& circuit = projectController.create_circuit();
@@ -98,7 +103,7 @@ namespace gui
         if(wireStart != NULL &&
            wireStart->getParentGate() == gateToDelete)
         {
-            wireStart == NULL;
+            wireStart =  NULL;
             drawingWire = false;
         }
 
@@ -248,29 +253,6 @@ namespace gui
         {
             visualOutputs[i]->setPortId(logicalOutputs[i]);
         }
-
-        // Debugging
-        std::cout << "Component ID: " << componentId.value << '\n';
-
-        for (Port* port : visualInputs)
-        {
-            PortId id = port->getPortId();
-
-            std::cout << "Input port ID: "
-                      << id.value
-                      << " generation: " << id.generation
-                      << '\n';
-        }
-
-        for (Port* port : visualOutputs)
-        {
-            PortId id = port->getPortId();
-
-            std::cout << "Output port ID: "
-                      << id.value
-                      << " generation: " << id.generation
-                      << '\n';
-        }
     }
 
     bool Canvas::validConnection(Port* output, Port* input) const
@@ -342,12 +324,333 @@ namespace gui
         }
     }
 
-    /*
-    void Canvas::setPlacementTool(PlacementTool tool)
+    QJsonObject Canvas::serialize() const
     {
-        activeTool = tool;
+        QJsonObject projectData;
+        QJsonArray components;
+        QJsonArray connections;
+
+        QHash<Gate*, int> componentIds;
+
+        projectData["version"] = 1;
+        projectData["name"] = "Logisimp Project";
+
+        int id = 0;
+
+        // Save gates.
+        for (Gate* gate : gates)
+        {
+            QJsonObject component;
+
+            componentIds.insert(gate, id);
+
+            component["id"] = id++;
+            component["type"] = gate->getType();
+            component["x"] = gate->getX();
+            component["y"] = gate->getY();
+
+            components.append(component);
+        }
+
+        // Save wires.
+        for (Wire* wire : wires)
+        {
+            Port* start = wire->getStart();
+            Port* end = wire->getEnd();
+
+            Gate* startGate = start->getParentGate();
+            Gate* endGate = end->getParentGate();
+
+            const auto& outputs =
+                startGate->getOutputPorts();
+
+            const auto& inputs =
+                endGate->getInputPorts();
+
+            auto startIt = std::find(
+                outputs.begin(), outputs.end(), start
+                );
+
+            auto endIt = std::find(
+                inputs.begin(), inputs.end(), end
+                );
+
+            if (startIt == outputs.end() ||
+                endIt == inputs.end() ||
+                !componentIds.contains(startGate) ||
+                !componentIds.contains(endGate))
+            {
+                qWarning() << "Invalid wire.";
+                continue;
+            }
+
+            QJsonObject connection;
+
+            connection["startComponent"] =
+                componentIds.value(startGate);
+
+            connection["startPort"] =
+                static_cast<int>(
+                    std::distance(outputs.begin(), startIt)
+                    );
+
+            connection["endComponent"] =
+                componentIds.value(endGate);
+
+            connection["endPort"] =
+                static_cast<int>(
+                    std::distance(inputs.begin(), endIt)
+                    );
+
+            connections.append(connection);
+        }
+
+        projectData["components"] = components;
+        projectData["wires"] = connections;
+
+        return projectData;
     }
-*/
+
+    bool Canvas::deserialize(const QJsonObject &projectData)
+    {
+        if (projectData["version"].toInt(-1) != 1)
+            return false;
+
+        if (!projectData["components"].isArray())
+            return false;
+
+        QJsonArray components =
+            projectData["components"].toArray();
+
+        const QStringList validTypes = {
+            "AndGate", "OrGate", "NotGate",
+            "NandGate", "NorGate", "XorGate",
+            "XnorGate", "InputPin", "OutputPin"
+        };
+
+        QHash<int, Gate*> restoredGates;
+        QSet<int> savedIds;
+
+        // Validate components before clearing the workspace.
+        for (const QJsonValue& value : components)
+        {
+            if (!value.isObject())
+                return false;
+
+            QJsonObject component = value.toObject();
+
+            int savedId = component["id"].toInt(-1);
+
+            if (savedId < 0 || savedIds.contains(savedId))
+                return false;
+
+            savedIds.insert(savedId);
+
+            if (!validTypes.contains(
+                    component["type"].toString()))
+                return false;
+
+            if (!component["x"].isDouble() ||
+                !component["y"].isDouble())
+                return false;
+        }
+
+        if (projectData.contains("wires") &&
+            !projectData["wires"].isArray())
+        {
+            return false;
+        }
+
+        if (!clearCircuit())
+            return false;
+
+        for (const QJsonValue& value : components)
+        {
+            QJsonObject component = value.toObject();
+
+            QString type = component["type"].toString();
+
+            double x = component["x"].toDouble();
+            double y = component["y"].toDouble();
+
+            ComponentKind kind;
+            std::unique_ptr<Gate> visualGate;
+
+            if (type == "AndGate")
+            {
+                kind = ComponentKind::AndGate;
+                visualGate = std::make_unique<gui::AndGate>();
+            }
+            else if (type == "OrGate")
+            {
+                kind = ComponentKind::OrGate;
+                visualGate = std::make_unique<gui::OrGate>();
+            }
+            else if (type == "NotGate")
+            {
+                kind = ComponentKind::NotGate;
+                visualGate = std::make_unique<gui::NotGate>();
+            }
+            else if (type == "NandGate")
+            {
+                kind = ComponentKind::NandGate;
+                visualGate = std::make_unique<gui::NandGate>();
+            }
+            else if (type == "NorGate")
+            {
+                kind = ComponentKind::NorGate;
+                visualGate = std::make_unique<gui::NorGate>();
+            }
+            else if (type == "XorGate")
+            {
+                kind = ComponentKind::XorGate;
+                visualGate = std::make_unique<gui::XorGate>();
+            }
+            else if (type == "XnorGate")
+            {
+                kind = ComponentKind::XnorGate;
+                visualGate = std::make_unique<gui::XnorGate>();
+            }
+            else if (type == "InputPin")
+            {
+                kind = ComponentKind::InputPin;
+                visualGate = std::make_unique<gui::InputPin>();
+            }
+            else if (type == "OutputPin")
+            {
+                kind = ComponentKind::OutputPin;
+                visualGate = std::make_unique<gui::OutputPin>();
+            }
+            else
+            {
+                return false;
+            }
+
+            try
+            {
+                ComponentId id =
+                    editorController->add_component(
+                        kind,
+                        CanvasPosition{x, y}
+                        );
+
+                placeGate(visualGate.get(), id, x, y);
+
+                Gate* restoredGate = visualGate.release();
+
+                int savedId = component["id"].toInt();
+
+                restoredGates.insert(savedId, restoredGate);
+            }
+            catch (const std::exception& e)
+            {
+                qWarning() << e.what();
+                return false;
+            }
+        }
+
+        QJsonArray connections =
+            projectData["wires"].toArray();
+
+        for (const QJsonValue& value : connections)
+        {
+            if (!value.isObject())
+                return false;
+
+            QJsonObject connection = value.toObject();
+
+            int startId =
+                connection["startComponent"].toInt(-1);
+
+            int endId =
+                connection["endComponent"].toInt(-1);
+
+            int startIndex =
+                connection["startPort"].toInt(-1);
+
+            int endIndex =
+                connection["endPort"].toInt(-1);
+
+            if (!restoredGates.contains(startId) ||
+                !restoredGates.contains(endId))
+            {
+                return false;
+            }
+
+            Gate* startGate = restoredGates.value(startId);
+            Gate* endGate = restoredGates.value(endId);
+
+            const auto& outputs =
+                startGate->getOutputPorts();
+
+            const auto& inputs =
+                endGate->getInputPorts();
+
+            if (startIndex < 0 ||
+                startIndex >= static_cast<int>(outputs.size()) ||
+                endIndex < 0 ||
+                endIndex >= static_cast<int>(inputs.size()))
+            {
+                return false;
+            }
+
+            Port* start = outputs[startIndex];
+            Port* end = inputs[endIndex];
+
+            // Reuse existing connection validation.
+            if (!validConnection(start, end))
+                return false;
+
+            try
+            {
+                editorController->connect_ports(
+                    start->getPortId(),
+                    end->getPortId()
+                    );
+
+                wires.push_back(new Wire(start, end));
+            }
+            catch (const std::exception& e)
+            {
+                qWarning() << e.what();
+                return false;
+            }
+        }
+
+        refreshSimulation();
+        update();
+
+        return true;
+    }
+
+    bool Canvas::clearCircuit()
+    {
+        drawingWire = false;
+        wireStart = nullptr;
+
+        draggingGate = false;
+        panning = false;
+
+        activeTool = PlacementTool::Select;
+
+        while (!gates.empty())
+        {
+            selectedGate = gates.back();
+
+            const auto previousSize = gates.size();
+
+            deleteSelectedGate();
+
+            if (gates.size() == previousSize)
+                return false;
+        }
+
+        selectedGate = nullptr;
+
+        update();
+
+        return true;
+    }
 
     void Canvas::drawGrid(QPainter &painter)
     {
@@ -399,7 +702,7 @@ namespace gui
 
         // Draw Gates / I/O Pins
         for(Gate *gate : gates)
-        {
+        { 
             // Update Output Display
             if(auto *output = dynamic_cast<gui::OutputPin*>(gate))
             {
@@ -409,14 +712,23 @@ namespace gui
                     output->setDisplayColor(signalColor(id));
                 }
             }
-            // Replace with sprites ^^^^^^^^^
             
             double screenX = camera.worldToScreenX(gate->getX());
             double screenY = camera.worldToScreenY(gate->getY());
 
-            //gate->draw(painter, spriteSheet, screenX, screenY, zoom);
+            painter.save();
+
+            // Indicates selected gate
+            if (gate == selectedGate)
+            {
+                painter.setOpacity(0.5);
+            }
+
             gate->draw(painter, spriteSheet, screenX, screenY, camera.getZoom());
 
+            painter.restore();
+
+            /*
             for(Port *port : gate->getInputPorts())
             {
                 drawPort(painter, port);
@@ -425,30 +737,10 @@ namespace gui
             {
                 drawPort(painter, port);
             }
-
-            // Draws outline on selected gate
-            if (gate == selectedGate)
-            {
-                double size = 60.0 * camera.getZoom();
-
-                QPen selectionPen(QColor(0, 150, 255));
-                selectionPen.setWidth(2);
-                selectionPen.setStyle(Qt::DashLine);
-
-                painter.setPen(selectionPen);
-                painter.setBrush(Qt::NoBrush);
-
-                painter.drawRect(
-                    QRectF(
-                        screenX - size / 2.0,
-                        screenY - size / 2.0,
-                        size,
-                        size
-                        )
-                    );
-            }
-            // Replace with sprites ^^^^^^^^^
+*/
         }
+
+        drawGatePreview(painter);
     }
 
     void Canvas::resizeGL(int width, int height)
@@ -546,6 +838,12 @@ namespace gui
 
         if (event->button() == Qt::RightButton)
         {
+            if (activeTool != PlacementTool::Select)
+            {
+                cancelPlacement();
+                return;
+            }
+
             if (drawingWire)
             {
                 drawingWire = false;
@@ -556,6 +854,77 @@ namespace gui
 
             deleteSelectedGate();
             deleteWire(findWire(mousePosition));
+
+            return;
+        }
+
+        if(event->button() == Qt::LeftButton &&
+            activeTool != PlacementTool::Select)
+        {
+            double x = snapToGrid(worldX);
+            double y = snapToGrid(worldY);
+
+            ComponentKind kind;
+            Gate* visualGate = nullptr;
+
+            switch(activeTool)
+            {
+            case PlacementTool::And:
+                kind = ComponentKind::AndGate;
+                visualGate = new gui::AndGate();
+                break;
+
+            case PlacementTool::Or:
+                kind = ComponentKind::OrGate;
+                visualGate = new gui::OrGate();
+                break;
+
+            case PlacementTool::Not:
+                kind = ComponentKind::NotGate;
+                visualGate = new gui::NotGate();
+                break;
+
+            case PlacementTool::Nand:
+                kind = ComponentKind::NandGate;
+                visualGate = new gui::NandGate();
+                break;
+
+            case PlacementTool::Nor:
+                kind = ComponentKind::NorGate;
+                visualGate = new gui::NorGate();
+                break;
+
+            case PlacementTool::Xor:
+                kind = ComponentKind::XorGate;
+                visualGate = new gui::XorGate();
+                break;
+
+            case PlacementTool::Xnor:
+                kind = ComponentKind::XnorGate;
+                visualGate = new gui::XnorGate();
+                break;
+
+            case PlacementTool::Input:
+                kind = ComponentKind::InputPin;
+                visualGate = new gui::InputPin();
+                break;
+
+            case PlacementTool::Output:
+                kind = ComponentKind::OutputPin;
+                visualGate = new gui::OutputPin();
+                break;
+
+            default:
+                return;
+
+            }
+
+            ComponentId id = editorController->add_component(kind, CanvasPosition{x, y});
+
+            placeGate(visualGate, id, x, y);
+
+            activeTool = PlacementTool::Select;
+            update();
 
             return;
         }
@@ -647,6 +1016,12 @@ namespace gui
     void Canvas::mouseMoveEvent(QMouseEvent *event)
     {
         mousePosition = event->position();
+
+        if (activeTool != PlacementTool::Select)
+        {
+            update();
+            return;
+        }
 
         QPointF worldPos = camera.screenToWorld(event->position());
 
@@ -766,52 +1141,6 @@ namespace gui
             refreshSimulation();
             return;
         }
-        
-        if(event->key() >= Qt::Key_1 &&
-           event-> key() <= Qt::Key_5 &&
-           !event->isAutoRepeat())
-        {
-            QPointF screenPos = mapFromGlobal(QCursor::pos()).toPointF();
-
-            QPointF worldPos = camera.screenToWorld(screenPos);
-            
-            double worldX = snapToGrid(worldPos.x());
-            double worldY = snapToGrid(worldPos.y());
-
-            ComponentKind kind;
-            Gate* visualGate = NULL;
-
-            switch(event->key())
-            {
-                case Qt::Key_1:
-                    kind = ComponentKind::AndGate;
-                    visualGate = new gui::AndGate();
-                    break;
-                case Qt::Key_2:
-                    kind = ComponentKind::OrGate;
-                    visualGate = new gui::OrGate();
-                    break;
-                case Qt::Key_3:
-                    kind = ComponentKind::NotGate;
-                    visualGate = new gui::NotGate();
-                    break;
-                case Qt::Key_4:
-                    kind = ComponentKind::InputPin;
-                    visualGate = new gui::InputPin();
-                    break;
-                case Qt::Key_5:
-                    kind = ComponentKind::OutputPin;
-                    visualGate = new gui::OutputPin();
-                    break;
-            }
-
-            ComponentId id = editorController->add_component(
-                    kind,
-                    CanvasPosition{worldX, worldY}
-                    );
-
-            placeGate(visualGate, id, worldX, worldY);
-        }
 
         if(event->key() == Qt::Key_W)
             wPressed = true;
@@ -833,5 +1162,130 @@ namespace gui
             sPressed = false;
         if (event->key() == Qt::Key_D)
             dPressed = false;
+    }
+
+    void Canvas::setPlacementTool(PlacementTool tool)
+    {
+        activeTool = tool;
+
+        setFocus();
+
+        update();
+    }
+
+    void Canvas::drawGatePreview(QPainter &painter)
+    {
+        if(activeTool == PlacementTool::Select)
+            return;
+
+        QPointF cursorPos = mapFromGlobal(QCursor::pos());
+
+        if (!rect().contains(cursorPos.toPoint()))
+            return;
+
+        if (childAt(cursorPos.toPoint()) != nullptr)
+            return;
+
+        QPointF worldPos = camera.screenToWorld(cursorPos);
+
+        double worldX = snapToGrid(worldPos.x());
+        double worldY = snapToGrid(worldPos.y());
+
+        QPointF screenPos = camera.worldToScreen(QPointF(worldX, worldY));
+
+        double zoom = camera.getZoom();
+
+        double width = 50.0 * zoom;
+        double height = 50.0 * zoom;
+
+        double x = screenPos.x() - width / 2.0;
+        double y = screenPos.y() - height / 2.0;
+
+        painter.save();
+
+        painter.setOpacity(0.5);
+
+        switch (activeTool)
+        {
+        case PlacementTool::And:
+            spriteSheet.drawSprite(
+                painter, 0, 0, x, y, width, height
+                );
+            break;
+
+        case PlacementTool::Or:
+            spriteSheet.drawSprite(
+                painter, 0, 2, x, y, width, height
+                );
+            break;
+
+        case PlacementTool::Not:
+            spriteSheet.drawSprite(
+                painter, 1, 2, x, y, width, height
+                );
+            break;
+
+        case PlacementTool::Nand:
+            spriteSheet.drawSprite(
+                painter, 0, 1, x, y, width, height
+                );
+            break;
+
+        case PlacementTool::Nor:
+            spriteSheet.drawSprite(
+                painter, 1, 0, x, y, width, height
+                );
+            break;
+
+        case PlacementTool::Xor:
+            spriteSheet.drawSprite(
+                painter, 0, 3, x, y, width, height
+                );
+            break;
+
+        case PlacementTool::Xnor:
+            spriteSheet.drawSprite(
+                painter, 1, 1, x, y, width, height
+                );
+            break;
+
+        case PlacementTool::Input:
+        case PlacementTool::Output:
+        {
+            double size = 25.0 * zoom;
+
+            QRectF pinRect(
+                screenPos.x() - size / 2.0,
+                screenPos.y() - size / 2.0,
+                size,
+                size
+                );
+
+            painter.setPen(Qt::black);
+            painter.setBrush(QColor(80, 80, 80));
+            painter.drawRect(pinRect);
+
+            painter.setPen(Qt::white);
+            painter.drawText(
+                pinRect,
+                Qt::AlignCenter,
+                activeTool == PlacementTool::Input
+                    ? "IN" : "OUT"
+                );
+
+            break;
+        }
+
+        default:
+            break;
+        }
+        painter.restore();
+    }
+
+    void Canvas::cancelPlacement()
+    {
+        activeTool = PlacementTool::Select;
+
+        update();
     }
 }
