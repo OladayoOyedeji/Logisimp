@@ -5,6 +5,8 @@
 #include <vector>
 #include <iostream>
 
+#include <QString>
+
 class Component;
 
 namespace gui
@@ -21,6 +23,7 @@ namespace gui
 
         const std::vector<Port*>& getInputPorts() const;
         const std::vector<Port*>& getOutputPorts() const;
+        virtual QString getType() const = 0;
 
         ComponentId getComponentId() const;
         void setComponentId(ComponentId component);

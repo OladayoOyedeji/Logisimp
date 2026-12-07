@@ -14,26 +14,13 @@
    <string>MainWindow</string>
   </property>
   <widget class="QWidget" name="centralwidget">
-   <widget class="QPushButton" name="SettingsButton">
-    <property name="geometry">
-     <rect>
-      <x>20</x>
-      <y>500</y>
-      <width>80</width>
-      <height>26</height>
-     </rect>
-    </property>
-    <property name="text">
-     <string>Settings</string>
-    </property>
-   </widget>
    <widget class="QFrame" name="GateToolBar">
     <property name="geometry">
      <rect>
       <x>330</x>
-      <y>10</y>
+      <y>20</y>
       <width>481</width>
-      <height>80</height>
+      <height>121</height>
      </rect>
     </property>
     <property name="frameShape">
@@ -45,46 +32,79 @@
     <widget class="QToolButton" name="AndButton">
      <property name="geometry">
       <rect>
-       <x>90</x>
-       <y>30</y>
+       <x>10</x>
+       <y>10</y>
        <width>41</width>
-       <height>25</height>
+       <height>41</height>
       </rect>
      </property>
      <property name="text">
       <string>And</string>
      </property>
+     <property name="icon">
+      <iconset>
+       <normalon>resources/And.png</normalon>
+      </iconset>
+     </property>
+     <property name="iconSize">
+      <size>
+       <width>100</width>
+       <height>100</height>
+      </size>
+     </property>
     </widget>
     <widget class="QToolButton" name="OrButton">
      <property name="geometry">
       <rect>
-       <x>150</x>
-       <y>30</y>
+       <x>110</x>
+       <y>10</y>
        <width>41</width>
-       <height>25</height>
+       <height>41</height>
       </rect>
      </property>
      <property name="text">
       <string>Or</string>
      </property>
+     <property name="icon">
+      <iconset>
+       <normalon>resources/Or.png</normalon>
+      </iconset>
+     </property>
+     <property name="iconSize">
+      <size>
+       <width>100</width>
+       <height>100</height>
+      </size>
+     </property>
     </widget>
     <widget class="QToolButton" name="NotButton">
      <property name="geometry">
       <rect>
-       <x>210</x>
-       <y>30</y>
+       <x>110</x>
+       <y>60</y>
        <width>41</width>
-       <height>25</height>
+       <height>41</height>
       </rect>
      </property>
      <property name="text">
       <string>Not</string>
      </property>
+     <property name="icon">
+      <iconset>
+       <normalon>resources/Not.png</normalon>
+      </iconset>
+     </property>
+     <property name="iconSize">
+      <size>
+       <width>100</width>
+       <height>100</height>
+      </size>
+     </property>
     </widget>
     <widget class="QToolButton" name="InputButton">
      <property name="geometry">
       <rect>
-       <x>270</x>
+       <x>350</x>
        <y>30</y>
        <width>41</width>
        <height>25</height>
@@ -97,7 +117,7 @@
     <widget class="QToolButton" name="OutputButton">
      <property name="geometry">
       <rect>
-       <x>330</x>
+       <x>410</x>
        <y>30</y>
        <width>51</width>
        <height>25</height>
@@ -105,6 +125,102 @@
      </property>
      <property name="text">
       <string>Ouput</string>
+     </property>
+    </widget>
+    <widget class="QToolButton" name="NandButton">
+     <property name="geometry">
+      <rect>
+       <x>60</x>
+       <y>10</y>
+       <width>41</width>
+       <height>41</height>
+      </rect>
+     </property>
+     <property name="text">
+      <string>Nand</string>
+     </property>
+     <property name="icon">
+      <iconset>
+       <normalon>resources/Nand.png</normalon>
+      </iconset>
+     </property>
+     <property name="iconSize">
+      <size>
+       <width>100</width>
+       <height>100</height>
+      </size>
+     </property>
+    </widget>
+    <widget class="QToolButton" name="XorButton">
+     <property name="geometry">
+      <rect>
+       <x>160</x>
+       <y>10</y>
+       <width>41</width>
+       <height>41</height>
+      </rect>
+     </property>
+     <property name="text">
+      <string>Xor</string>
+     </property>
+     <property name="icon">
+      <iconset>
+       <normalon>resources/Xor.png</normalon>
+      </iconset>
+     </property>
+     <property name="iconSize">
+      <size>
+       <width>100</width>
+       <height>100</height>
+      </size>
+     </property>
+    </widget>
+    <widget class="QToolButton" name="NorButton">
+     <property name="geometry">
+      <rect>
+       <x>10</x>
+       <y>60</y>
+       <width>41</width>
+       <height>41</height>
+      </rect>
+     </property>
+     <property name="text">
+      <string>Nor</string>
+     </property>
+     <property name="icon">
+      <iconset>
+       <normalon>resources/Nor.png</normalon>
+      </iconset>
+     </property>
+     <property name="iconSize">
+      <size>
+       <width>100</width>
+       <height>100</height>
+      </size>
+     </property>
+    </widget>
+    <widget class="QToolButton" name="XnorButton">
+     <property name="geometry">
+      <rect>
+       <x>60</x>
+       <y>60</y>
+       <width>41</width>
+       <height>41</height>
+      </rect>
+     </property>
+     <property name="text">
+      <string>Xnor</string>
+     </property>
+     <property name="icon">
+      <iconset>
+       <normalon>resources/Xnor.png</normalon>
+      </iconset>
+     </property>
+     <property name="iconSize">
+      <size>
+       <width>100</width>
+       <height>100</height>
+      </size>
      </property>
     </widget>
    </widget>
@@ -118,8 +234,56 @@
      <height>23</height>
     </rect>
    </property>
+   <widget class="QMenu" name="menuFile">
+    <property name="title">
+     <string>File</string>
+    </property>
+    <addaction name="actionNew"/>
+    <addaction name="actionOpen"/>
+    <addaction name="actionSave"/>
+    <addaction name="actionSaveAs"/>
+   </widget>
+   <addaction name="menuFile"/>
   </widget>
   <widget class="QStatusBar" name="statusbar"/>
+  <action name="actionNew">
+   <property name="text">
+    <string>New Project</string>
+   </property>
+   <property name="toolTip">
+    <string>Creates a new project</string>
+   </property>
+   <property name="shortcut">
+    <string>Ctrl+N</string>
+   </property>
+  </action>
+  <action name="actionOpen">
+   <property name="text">
+    <string>Open Project</string>
+   </property>
+   <property name="toolTip">
+    <string>Open a saved project</string>
+   </property>
+   <property name="shortcut">
+    <string>Ctrl+O</string>
+   </property>
+  </action>
+  <action name="actionSave">
+   <property name="text">
+    <string>Save</string>
+   </property>
+   <property name="toolTip">
+    <string>Save File</string>
+   </property>
+   <property name="shortcut">
+    <string>Ctrl+S</string>
+   </property>
+  </action>
+  <action name="actionSaveAs">
+   <property name="text">
+    <string>Save as</string>
+   </property>
+  </action>
  </widget>
  <resources/>
  <connections/>

@@ -42,6 +42,13 @@
 #include <QKeyEvent>
 #include <QTimer>
 #include <QCursor>
+#include <QJsonObject>
+#include <QJsonArray>
+#include <QJsonArray>
+#include <QJsonObject>
+#include <QStringList>
+#include <QDebug>
+#include <memory>
 
 #include <cmath>
 #include <algorithm>
@@ -68,6 +75,20 @@ namespace gui
     class Gate;
     class Wire;
     class Port;
+
+    enum class PlacementTool
+    {
+        Select,
+        And,
+        Or,
+        Not,
+        Nand,
+        Nor,
+        Xor,
+        Xnor,
+        Input,
+        Output
+    };
 
     class Canvas : public QOpenGLWidget,
                    protected QOpenGLFunctions
@@ -141,6 +162,11 @@ namespace gui
         bool inputOccupied(Port*) const;
 
         void refreshSimulation();
+
+        QJsonObject serialize() const;
+        bool deserialize(const QJsonObject& projectData);
+
+        bool clearCircuit();
         
     protected:
         void initializeGL() override;
@@ -237,6 +263,9 @@ namespace gui
         void keyPressEvent(QKeyEvent *event) override;
         void keyReleaseEvent(QKeyEvent *event) override;
 
+    public slots:
+        void setPlacementTool(PlacementTool tool);
+
     private:
         Spritesheet spriteSheet;
 
@@ -259,7 +288,7 @@ namespace gui
         bool sPressed = false;
         bool dPressed = false;
 
-        Port *wireStart = NULL;
+        Port *wireStart = nullptr;
         bool drawingWire = false;
         
         std::vector<Gate*> gates;
@@ -269,6 +298,9 @@ namespace gui
         CircuitLayout circuitLayout;
         std::unique_ptr<EditorController> editorController;
 
-        // PlacementTool activeTool = PlacementTool::Select;
+        PlacementTool activeTool = PlacementTool::Select;
+
+        void drawGatePreview(QPainter &painter);
+        void cancelPlacement();
     };
  }
