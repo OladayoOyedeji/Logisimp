@@ -2,7 +2,20 @@
 #include "port.h"
 
 namespace gui
-{    
+{
+Gate::~Gate()
+    {
+        for (Port* port : inputPorts)
+        {
+            delete port;
+        }
+
+        for (Port* port : outputPorts)
+        {
+            delete port;
+        }
+    }
+
     double Gate::getX()
     {
         return x;

@@ -16,7 +16,7 @@ namespace gui
     class Gate : public Circuit
     {
     public:
-        virtual ~Gate() = default;
+        virtual ~Gate();
 
         double getX();
         double getY();
