@@ -379,7 +379,7 @@ namespace gui
 
         QString getType() const override
         {
-            return "Gate";
+            return "OutputPin";
         }
     private:
         QColor displayColor = QColor(128, 128, 128);

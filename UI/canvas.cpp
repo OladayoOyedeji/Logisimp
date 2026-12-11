@@ -5,6 +5,7 @@
                    //Probably should change these names
 
 #include "camera.h"
+#include "customgate.h"
 
 #include <iostream>
 #include <QHash>
@@ -14,45 +15,47 @@
 
 namespace gui
 {
-    Canvas::Canvas(QWidget *parent)
+    Canvas::Canvas(ProjectController& controller,
+               CircuitLayout& layout,
+               CircuitId circuitId,
+               QWidget* parent)
         : QOpenGLWidget(parent),
-          spriteSheet("resources/Logisimp-spritesheet.png")
+          spriteSheet("resources/Logisimp-spritesheet.png"),
+          projectController(controller),
+          circuitLayout(layout)
     {
         setFocusPolicy(Qt::StrongFocus);
         setMouseTracking(true);
 
-        // Create Logical Circuit
-        ::Circuit& circuit = projectController.create_circuit();
-
         // Open an Editor for logical circuit
         editorController = std::make_unique<EditorController>(
             projectController,
-            circuit.id(),
+            circuitId,
             circuitLayout
             );
-        
-        // Testing initial gate setups
-        ComponentId andId = editorController->add_component(
-                                     ComponentKind::AndGate,
-                                     CanvasPosition{300, 500});
-        placeGate(new gui::AndGate(), andId, 300, 500);
-
-        ComponentId orId = editorController->add_component(
-                                     ComponentKind::OrGate,
-                                     CanvasPosition{500, 500});
-        placeGate(new gui::OrGate(), orId, 500, 500);
-
-        ComponentId notId = editorController->add_component(
-            ComponentKind::NotGate,
-            CanvasPosition{700, 500}
-            );
-
-        placeGate(new gui::NotGate(), notId, 700, 500);
 
         cameraTimer.setInterval(16);
+
         connect(&cameraTimer, &QTimer::timeout,
                 this, &Canvas::updateCamera);
         cameraTimer.start();
+    }
+
+    Canvas::~Canvas()
+    {
+        for (Wire* wire : wires)
+        {
+            delete wire;
+        }
+
+        wires.clear();
+
+        for (Gate* gate : gates)
+        {
+            delete gate;
+        }
+
+        gates.clear();
     }
 
     double Canvas::snapToGrid(double value)
@@ -62,6 +65,8 @@ namespace gui
 
     void Canvas::updateCamera()
     {
+        if (!isVisible())
+            return;
         camera.updateMovement(wPressed, sPressed, aPressed, dPressed, 5.0);
         update();
     }
@@ -652,6 +657,50 @@ namespace gui
         return true;
     }
 
+    int Canvas::getCircuitInputCount() const
+    {
+        int count = 0;
+
+        for (const Gate* gate : gates)
+        {
+            if (gate->getType() == "InputPin")
+            {
+                ++count;
+            }
+        }
+
+        return count;
+    }
+
+    int Canvas::getCircuitOutputCount() const
+    {
+        int count = 0;
+
+        for (const Gate* gate : gates)
+        {
+            if (gate->getType() == "OutputPin")
+            {
+                ++count;
+            }
+        }
+
+        return count;
+    }
+
+    void Canvas::setCustomPlacementTool(CircuitId id, const QString &name, int inputs, int outputs)
+    {
+        customCircuitId = id;
+        customCircuitName = name;
+
+        customInputs = inputs;
+        customOutputs = outputs;
+
+        setPlacementTool(PlacementTool::Custom);
+
+        setFocus();
+        update();
+    }
+
     void Canvas::drawGrid(QPainter &painter)
     {
         QPen gridPen(QColor(60, 60, 60));
@@ -914,6 +963,10 @@ namespace gui
                 visualGate = new gui::OutputPin();
                 break;
 
+            case PlacementTool::Custom:
+                cancelPlacement();
+                return;
+
             default:
                 return;
 
@@ -1164,6 +1217,16 @@ namespace gui
             dPressed = false;
     }
 
+    void Canvas::focusOutEvent(QFocusEvent *event)
+    {
+        wPressed = false;
+        aPressed = false;
+        sPressed = false;
+        dPressed = false;
+
+        QOpenGLWidget::focusOutEvent(event);
+    }
+
     void Canvas::setPlacementTool(PlacementTool tool)
     {
         activeTool = tool;
@@ -1271,6 +1334,25 @@ namespace gui
                 Qt::AlignCenter,
                 activeTool == PlacementTool::Input
                     ? "IN" : "OUT"
+                );
+
+            break;
+        }
+        case PlacementTool::Custom:
+        {
+            gui::CustomGate previewGate(
+                customCircuitId,
+                customCircuitName,
+                customInputs,
+                customOutputs
+                );
+
+            previewGate.draw(
+                painter,
+                spriteSheet,
+                screenPos.x(),
+                screenPos.y(),
+                zoom
                 );
 
             break;
