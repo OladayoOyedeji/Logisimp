@@ -36,6 +36,11 @@ namespace gui
             circuitLayout
             );
 
+        RuntimePath instance =
+            projectController.start_instance(circuitId);
+
+        editorController->bind_instance(instance);
+
         cameraTimer.setInterval(16);
 
         connect(&cameraTimer, &QTimer::timeout,
@@ -959,25 +964,33 @@ namespace gui
 
     QColor Canvas::signalColor(PortId portId) const
     {
-        LogicVector signal = editorController->value(portId);
-
-        // The current primitive gates have one-bit ports.
-        if (signal.width() != 1)
-            return QColor(160, 160, 160);
-
-        switch (signal[0])
+        try
         {
-            case LOW:
-                return QColor(100, 100, 100);
+            LogicVector signal = editorController->value(portId);
 
-            case HIGH:
-                return QColor(0, 220, 0);
+            if (signal.width() != 1)
+                return QColor(160, 160, 160);
 
-            case UNKNOWN:
-                return QColor(255, 210, 0);
+            switch (signal[0])
+            {
+                case LOW:
+                    return QColor(100, 100, 100);
 
-            case ERROR:
-                return QColor(255, 0, 0);
+                case HIGH:
+                    return QColor(0, 220, 0);
+
+                case UNKNOWN:
+                    return QColor(255, 210, 0);
+
+                case ERROR:
+                    return QColor(255, 0, 0);
+            }
+        }
+
+        catch (const std::exception& e)
+        {
+            qWarning() << "Signal rendering error:"
+                       << e.what();
         }
 
         return QColor(160, 160, 160);
