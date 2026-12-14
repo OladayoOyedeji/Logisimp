@@ -28,7 +28,7 @@ jobs:
       - name: Install Qt for WebAssembly
         uses: jurplel/install-qt-action@v4
         with:
-          version: '6.9.0'
+          version: '6.10.2'
           target: 'wasm'
           arch: 'wasm_singlethread'
 
@@ -39,8 +39,8 @@ jobs:
         run: |
           git clone https://github.com/emscripten-core/emsdk.git
           cd emsdk
-          ./emsdk install 3.1.70
-          ./emsdk activate 3.1.70
+          ./emsdk install 4.0.70
+          ./emsdk activate 4.0.70
           echo "EMSDK=$PWD" >> $GITHUB_ENV
           echo "$PWD/upstream/emscripten" >> $GITHUB_PATH
 
