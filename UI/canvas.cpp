@@ -12,6 +12,8 @@
 #include <QSet>
 #include <algorithm>
 #include <iterator>
+#include <QMessageBox>
+#include <exception>
 
 namespace gui
 {
@@ -701,6 +703,113 @@ namespace gui
         update();
     }
 
+    void Canvas::placeCustomGate(double x, double y)
+    {
+        if(customCircuitId == editorController->circuit_id())
+        {
+            QMessageBox::warning(
+                this,
+                "Placement Error",
+                "A circuit cannot contain itself.");
+
+            cancelPlacement();
+            return;
+        }
+
+        ComponentId id;
+        bool created = false;
+
+        try
+        {
+            editorController->set_subcircuit_blueprint(
+                customCircuitId
+                );
+
+            // Create the logical subcircuit.
+            id = editorController->add_component(
+                ComponentKind::Subcircuit,
+                CanvasPosition{x, y}
+                );
+
+            created = true;
+
+            // Retrieve the logical port counts.
+            int inputs = static_cast<int>(
+                editorController->inputs(id).size()
+                );
+
+            int outputs = static_cast<int>(
+                editorController->outputs(id).size()
+                );
+
+            // Create the graphical representation.
+            auto visualGate = std::make_unique<gui::CustomGate>(
+                customCircuitId,
+                customCircuitName,
+                inputs,
+                outputs
+                );
+
+            // Position the gate and bind its ports.
+            placeGate(visualGate.get(), id, x, y);
+
+            // Transfer ownership to the Canvas.
+            visualGate.release();
+        }
+        catch (const std::exception& e)
+        {
+            // Remove an incomplete logical placement.
+            if (created)
+            {
+                try
+                {
+                    editorController->delete_component(id);
+                }
+                catch (const std::exception& cleanupError)
+                {
+                    qWarning() << cleanupError.what();
+                }
+            }
+
+            cancelPlacement();
+
+            QMessageBox::warning(
+                this,
+                "Placement Error",
+                QString::fromUtf8(e.what())
+                );
+
+            return;
+        }
+
+        activeTool = PlacementTool::Select;
+        update();
+    }
+
+    void Canvas::renameCustomGate(CircuitId id, const QString & name)
+    {
+        for (Gate* gate : gates)
+        {
+            auto* customGate =
+                dynamic_cast<gui::CustomGate*>(gate);
+
+            if (!customGate)
+                continue;
+
+            if (customGate->getCircuitId() == id)
+            {
+                customGate->setCircuitName(name);
+            }
+        }
+
+        if (customCircuitId == id)
+        {
+            customCircuitName = name;
+        }
+
+        update();
+    }
+
     void Canvas::drawGrid(QPainter &painter)
     {
         QPen gridPen(QColor(60, 60, 60));
@@ -913,6 +1022,12 @@ namespace gui
             double x = snapToGrid(worldX);
             double y = snapToGrid(worldY);
 
+            if(activeTool == PlacementTool::Custom)
+            {
+                placeCustomGate(x, y);
+                return;
+            }
+
             ComponentKind kind;
             Gate* visualGate = nullptr;
 
@@ -962,10 +1077,6 @@ namespace gui
                 kind = ComponentKind::OutputPin;
                 visualGate = new gui::OutputPin();
                 break;
-
-            case PlacementTool::Custom:
-                cancelPlacement();
-                return;
 
             default:
                 return;
