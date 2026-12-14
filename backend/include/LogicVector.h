@@ -23,7 +23,11 @@ public:
      * @brief Constructs a logic vector of width width where every value is initial_value.
      */
     LogicVector(int width = 1, LogicValue initial_value = UNKNOWN);
-
+    LogicVector(bool value)
+        : bits_(1)
+    {
+        bits_[0] = (value ? HIGH : LOW);
+    }
     /**
      * @brief Gets the vector of logic values.
      * @return Reference to the vector of logic values.

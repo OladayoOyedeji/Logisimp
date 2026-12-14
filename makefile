@@ -25,7 +25,7 @@ ifeq ($(PLATFORM),windows)
     DATE_COMMAND := powershell -NoProfile -Command "Get-Date -Format 'yyyy-MM-dd HH:mm:ss'"
 else
     CMAKE_GENERATOR :=
-    EXECUTABLE := ./build/logisimp
+    EXECUTABLE := ./build/Logisimp
     REMOVE_BUILD := rm -rf build
     DOCS_INPUTS := Doxyfile include/. src/. docs/. $(shell find include src docs -mindepth 1)
     DATE_COMMAND := date '+%Y-%m-%d %H:%M:%S'

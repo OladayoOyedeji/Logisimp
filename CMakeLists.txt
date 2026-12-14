@@ -1,49 +1,19 @@
+# File: root/CMakeLists.txt
 
-cmake_minimum_required(VERSION 3.31)
-
-project(logisimp VERSION 1.0 LANGUAGES CXX)
+cmake_minimum_required(VERSION 3.16)
+project(Logisimp VERSION 0.1 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-# Source files
-file(GLOB SOURCES CONFIGURE_DEPENDS
-    "${CMAKE_SOURCE_DIR}/src/*.cpp"
-)
+set(CMAKE_AUTOUIC ON)
+set(CMAKE_AUTOMOC ON)
+set(CMAKE_AUTORCC ON)
 
-# Exclude Emacs lock files.
-list(FILTER SOURCES EXCLUDE REGEX "/[.]#")
+# Keep outputs (Logisimp.html/js/wasm) directly in build/ so the workflow paths don't change
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
 
-# Archived examples use a retired API.
-list(REMOVE_ITEM SOURCES "${CMAKE_SOURCE_DIR}/src/Test.cpp")
+find_package(Qt6 REQUIRED COMPONENTS Widgets OpenGLWidgets)
 
-# Keep the backend usable by applications without the example main.
-list(REMOVE_ITEM SOURCES "${CMAKE_SOURCE_DIR}/src/main.cpp")
-add_library(logisimp_backend ${SOURCES})
-target_include_directories(logisimp_backend PUBLIC
-    "${CMAKE_SOURCE_DIR}/include"
-)
-
-# Main executable demonstrates circuit editing and simulation through sessions.
-add_executable(logisimp "${CMAKE_SOURCE_DIR}/src/main.cpp")
-target_link_libraries(logisimp PRIVATE logisimp_backend)
-
-# Debug and AddressSanitizer. Consumers link the same sanitizer runtime.
-target_compile_options(logisimp_backend PUBLIC
-    $<$<CONFIG:Debug>:-g>
-    $<$<CONFIG:Debug>:-fsanitize=address>
-)
-target_link_options(logisimp_backend PUBLIC
-    $<$<CONFIG:Debug>:-fsanitize=address>
-)
-
-# Run executable
-add_custom_target(r
-    COMMAND "$<TARGET_FILE:logisimp>"
-    DEPENDS logisimp
-)
-
-# Clean build files
-add_custom_target(c
-    COMMAND ${CMAKE_COMMAND} --build . --target clean
-)
+add_subdirectory(backend)
+add_subdirectory(UI)

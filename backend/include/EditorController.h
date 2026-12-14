@@ -81,7 +81,7 @@ public:
     void on_component_click(ComponentId component);
 
     /** @brief Creates and selects a positioned component without changing the tool. */
-    ComponentId add_component(ComponentKind kind, CanvasPosition position);
+    ComponentId add_component(ComponentKind kind, CanvasPosition position={0,0});
     /** @brief Size is pin width or gate input count; Subcircuit uses the chosen blueprint. */
     ComponentId add_component(ComponentKind kind, CanvasPosition position, int size);
     /** @brief Deletes a known component and its position, clearing only affected interaction state. */
