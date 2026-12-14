@@ -179,6 +179,10 @@ namespace gui
         int getCircuitOutputCount() const;
 
         void setCustomPlacementTool(CircuitId id, const QString& name, int inputs, int outputs);
+
+        void placeCustomGate(double, double);
+
+        void renameCustomGate(CircuitId, const QString&);
         
     protected:
         void initializeGL() override;

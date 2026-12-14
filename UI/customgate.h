@@ -38,6 +38,11 @@ namespace gui
             return circuitName;
         }
 
+        void setCircuitName(const QString& name)
+        {
+            circuitName = name;
+        }
+
     private:
         QString circuitName;
         CircuitId circuitId;
