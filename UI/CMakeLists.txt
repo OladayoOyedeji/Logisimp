@@ -21,7 +21,8 @@ qt_add_executable(Logisimp
 if(EMSCRIPTEN)
     # Web: package resources/ into Logisimp.data, mounted at /resources
     target_link_options(Logisimp PRIVATE
-        "SHELL:--preload-file ${CMAKE_SOURCE_DIR}/resources@/resources")
+      "SHELL:--preload-file ${CMAKE_SOURCE_DIR}/resources@/resources")
+    target_link_options(Logisimp PRIVATE -sASYNCIFY)
 else()
     # Desktop: embed as before
     file(GLOB_RECURSE RES_FILES CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/resources/*")

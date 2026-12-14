@@ -28,7 +28,7 @@ jobs:
       - name: Install Qt for WebAssembly
         uses: jurplel/install-qt-action@v4
         with:
-          version: '6.10.2'
+          version: '6.9.0'
           target: 'wasm'
           arch: 'wasm_singlethread'
 
