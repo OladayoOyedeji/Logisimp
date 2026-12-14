@@ -873,9 +873,12 @@ namespace gui
         void Canvas::paintGL()
 #endif
     {
-        QPainter painter(this);
 #ifndef Q_OS_WASM
         glClear(GL_COLOR_BUFFER_BIT);
+#endif
+        QPainter painter(this);
+#ifdef Q_OS_WASM
+        painter.fillRect(rect(), QColor(0, 0, 0));   // use your real clear color
 #endif
         drawGrid(painter);
 
