@@ -3,7 +3,7 @@
 A browser-based logic circuit simulator. Build circuits from gates, wire them
 together, and watch the signals propagate.
 
-**[Try it live](https://your-site.netlify.app)**
+**[Try it live](https://logisimp.netlify.app/)**
 
 ![Screenshot](docs/screenshot.png)
 
