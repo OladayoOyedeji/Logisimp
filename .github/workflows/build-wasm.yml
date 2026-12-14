@@ -52,6 +52,7 @@ jobs:
       - name: Prepare deploy folder
         run: |
           mkdir -p deploy
+          cp build/Logisimp.data deploy/
           cp build/Logisimp.html deploy/index.html
           cp build/Logisimp.js deploy/
           cp build/Logisimp.wasm deploy/
