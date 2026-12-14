@@ -859,14 +859,24 @@ namespace gui
         // anything resizeGL did with the size, using width() and height()
     }
 #endif
-    void Canvas::paintGL()
+    // void Canvas::paintGL()
+    // {
+    //     QPainter painter(this);
+
+    //     // Draw Background
+    //     glClear(GL_COLOR_BUFFER_BIT);
+
+    // Draw Grid
+#ifdef Q_OS_WASM
+    void Canvas::paintEvent(QPaintEvent*)
+#else
+        void Canvas::paintGL()
+#endif
     {
-        QPainter painter(this);
-
-        // Draw Background
+#ifndef Q_OS_WASM
         glClear(GL_COLOR_BUFFER_BIT);
-
-        // Draw Grid
+#endif
+        QPainter painter(this);
         drawGrid(painter);
 
         // Draw Wires
@@ -1356,7 +1366,8 @@ namespace gui
         sPressed = false;
         dPressed = false;
 
-        QOpenGLWidget::focusOutEvent(event);
+        // QOpenGLWidget::focusOutEvent(event);
+        CanvasBase::focusOutEvent(event);
     }
 
     void Canvas::setPlacementTool(PlacementTool tool)
