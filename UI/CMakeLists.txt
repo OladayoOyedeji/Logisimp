@@ -31,6 +31,7 @@ else()
         set_source_files_properties("${f}" PROPERTIES QT_RESOURCE_ALIAS "${rel}")
     endforeach()
     qt_add_resources(Logisimp "app_resources" PREFIX "/" FILES ${RES_FILES})
+    
 endif()
 
 # file(GLOB_RECURSE RES_FILES CONFIGURE_DEPENDS
@@ -55,11 +56,21 @@ endif()
 #     FILES ${RES_ALIASED}
 # )
 
+
+# target_link_libraries(Logisimp PRIVATE
+#     Qt6::Widgets
+#     Qt6::OpenGLWidgets
+#     logic_engine
+# )
+
 target_link_libraries(Logisimp PRIVATE
     Qt6::Widgets
-    Qt6::OpenGLWidgets
     logic_engine
 )
+
+if(NOT EMSCRIPTEN)
+    target_link_libraries(Logisimp PRIVATE Qt6::OpenGLWidgets)
+endif()
 
 set_target_properties(Logisimp PROPERTIES
     MACOSX_BUNDLE TRUE

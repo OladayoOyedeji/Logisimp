@@ -34,7 +34,14 @@
 
 #pragma once
 
-#include <QOpenGLWidget>
+#ifdef __EMSCRIPTEN__
+    #include <QWidget>
+    #define CANVAS_BASE QWidget
+#else
+    #include <QOpenGLWidget>
+    #define CANVAS_BASE QOpenGLWidget
+#endif
+
 #include <QOpenGLFunctions>
 #include <QPainter>
 #include <QMouseEvent>
@@ -186,7 +193,11 @@ namespace gui
         
     protected:
         void initializeGL() override;
+        #ifdef __EMSCRIPTEN__
+        void paintEvent(QPaintEvent*) override;
+        #else
         void paintGL() override;
+        #endif
         void resizeGL(int width, int height) override;
         void drawPort(QPainter&, Port*);
         void drawWire(QPainter&, Wire*);
