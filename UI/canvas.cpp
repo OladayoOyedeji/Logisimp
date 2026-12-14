@@ -873,10 +873,10 @@ namespace gui
         void Canvas::paintGL()
 #endif
     {
+        QPainter painter(this);
 #ifndef Q_OS_WASM
         glClear(GL_COLOR_BUFFER_BIT);
 #endif
-        QPainter painter(this);
         drawGrid(painter);
 
         // Draw Wires
