@@ -37,13 +37,13 @@
 #include <QtGlobal>
 #ifdef Q_OS_WASM
   #include <QWidget>
+  #include <QResizeEvent>
   using CanvasBase = QWidget;
 #else
   #include <QOpenGLWidget>
+  #include <QOpenGLFunctions>
   using CanvasBase = QOpenGLWidget;
 #endif
-
-#include <QOpenGLFunctions>
 #include <QPainter>
 #include <QMouseEvent>
 #include <QWheelEvent>
@@ -100,8 +100,10 @@ namespace gui
         Custom
     };
 
-    class Canvas : public CanvasBase,
-                   protected QOpenGLFunctions
+    class Canvas : public CanvasBase
+#ifndef Q_OS_WASM
+                 , protected QOpenGLFunctions
+#endif
     {
         Q_OBJECT
 
@@ -193,13 +195,14 @@ namespace gui
         void renameCustomGate(CircuitId, const QString&);
         
     protected:
-        void initializeGL() override;
-        #ifdef __EMSCRIPTEN__
+#ifdef Q_OS_WASM
         void paintEvent(QPaintEvent*) override;
-        #else
+        void resizeEvent(QResizeEvent*) override;
+#else
+        void initializeGL() override;
         void paintGL() override;
-        #endif
         void resizeGL(int width, int height) override;
+#endif
         void drawPort(QPainter&, Port*);
         void drawWire(QPainter&, Wire*);
         void drawTempWire(QPainter&);

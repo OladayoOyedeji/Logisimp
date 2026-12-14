@@ -839,13 +839,26 @@ namespace gui
         }
     }
 
+#ifndef Q_OS_WASM
     void Canvas::initializeGL()
     {
         // OpenGL Initialization
         initializeOpenGLFunctions();
         glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
     }
+    void Canvas::resizeGL(int width, int height)
+    {
+        // Update Viewport/Projection
+        glViewport(0, 0, width, height);
+    }
 
+#else
+    void Canvas::resizeEvent(QResizeEvent* e)
+    {
+        QWidget::resizeEvent(e);
+        // anything resizeGL did with the size, using width() and height()
+    }
+#endif
     void Canvas::paintGL()
     {
         QPainter painter(this);
@@ -906,12 +919,7 @@ namespace gui
         drawGatePreview(painter);
     }
 
-    void Canvas::resizeGL(int width, int height)
-    {
-        // Update Viewport/Projection
-        glViewport(0, 0, width, height);
-    }
-
+    
     void Canvas::drawPort(QPainter &painter, Port *port)
     {
         double screenX = camera.worldToScreenX(port->getX());
