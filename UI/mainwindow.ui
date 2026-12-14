@@ -17,10 +17,10 @@
    <widget class="QFrame" name="GateToolBar">
     <property name="geometry">
      <rect>
-      <x>160</x>
-      <y>10</y>
-      <width>561</width>
-      <height>111</height>
+      <x>0</x>
+      <y>20</y>
+      <width>611</width>
+      <height>171</height>
      </rect>
     </property>
     <property name="frameShape">
@@ -33,7 +33,7 @@
      <property name="geometry">
       <rect>
        <x>220</x>
-       <y>80</y>
+       <y>130</y>
        <width>41</width>
        <height>25</height>
       </rect>
@@ -45,8 +45,8 @@
     <widget class="QToolButton" name="OutputButton">
      <property name="geometry">
       <rect>
-       <x>280</x>
-       <y>80</y>
+       <x>330</x>
+       <y>130</y>
        <width>51</width>
        <height>25</height>
       </rect>
@@ -55,13 +55,13 @@
       <string>Ouput</string>
      </property>
     </widget>
-    <widget class="QWidget" name="">
+    <widget class="QWidget" name="layoutWidget">
      <property name="geometry">
       <rect>
-       <x>10</x>
-       <y>10</y>
-       <width>541</width>
-       <height>61</height>
+       <x>20</x>
+       <y>0</y>
+       <width>571</width>
+       <height>109</height>
       </rect>
      </property>
      <layout class="QHBoxLayout" name="horizontalLayout_2">
@@ -77,8 +77,8 @@
         </property>
         <property name="iconSize">
          <size>
-          <width>100</width>
-          <height>100</height>
+          <width>40</width>
+          <height>40</height>
          </size>
         </property>
        </widget>
@@ -95,8 +95,8 @@
         </property>
         <property name="iconSize">
          <size>
-          <width>100</width>
-          <height>100</height>
+          <width>40</width>
+          <height>40</height>
          </size>
         </property>
        </widget>
@@ -113,8 +113,8 @@
         </property>
         <property name="iconSize">
          <size>
-          <width>100</width>
-          <height>100</height>
+          <width>40</width>
+          <height>40</height>
          </size>
         </property>
        </widget>
@@ -131,8 +131,8 @@
         </property>
         <property name="iconSize">
          <size>
-          <width>100</width>
-          <height>100</height>
+          <width>40</width>
+          <height>40</height>
          </size>
         </property>
        </widget>
@@ -149,8 +149,8 @@
         </property>
         <property name="iconSize">
          <size>
-          <width>100</width>
-          <height>100</height>
+          <width>40</width>
+          <height>40</height>
          </size>
         </property>
        </widget>
@@ -167,8 +167,8 @@
         </property>
         <property name="iconSize">
          <size>
-          <width>100</width>
-          <height>100</height>
+          <width>40</width>
+          <height>40</height>
          </size>
         </property>
        </widget>
@@ -185,8 +185,8 @@
         </property>
         <property name="iconSize">
          <size>
-          <width>100</width>
-          <height>100</height>
+          <width>40</width>
+          <height>40</height>
          </size>
         </property>
        </widget>
@@ -269,7 +269,7 @@
       <string>Place</string>
      </property>
     </widget>
-    <widget class="QWidget" name="">
+    <widget class="QWidget" name="layoutWidget">
      <property name="geometry">
       <rect>
        <x>10</x>
