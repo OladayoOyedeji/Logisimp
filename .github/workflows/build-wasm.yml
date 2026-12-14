@@ -57,7 +57,9 @@ jobs:
           cp build/Logisimp.js deploy/
           cp build/Logisimp.wasm deploy/
           cp build/qtloader.js deploy/ 2>/dev/null || true
-          cp build/qtlogo.svg deploy/ 2>/dev/null || true
+          cp "resources/logisim++.png" deploy/logo.png
+          sed -i 's/qtlogo\.svg/logo.png/g' deploy/index.html
+          grep -q 'logo\.png' deploy/index.html
 
       - name: Deploy to Netlify
         run: npx netlify-cli deploy --dir=deploy --prod --no-build
