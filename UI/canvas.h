@@ -34,12 +34,13 @@
 
 #pragma once
 
-#ifdef __EMSCRIPTEN__
-    #include <QWidget>
-    #define CANVAS_BASE QWidget
+#include <QtGlobal>
+#ifdef Q_OS_WASM
+  #include <QWidget>
+  using CanvasBase = QWidget;
 #else
-    #include <QOpenGLWidget>
-    #define CANVAS_BASE QOpenGLWidget
+  #include <QOpenGLWidget>
+  using CanvasBase = QOpenGLWidget;
 #endif
 
 #include <QOpenGLFunctions>
@@ -99,7 +100,7 @@ namespace gui
         Custom
     };
 
-    class Canvas : public QOpenGLWidget,
+    class Canvas : public CanvasBase,
                    protected QOpenGLFunctions
     {
         Q_OBJECT
