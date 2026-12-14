@@ -21,7 +21,7 @@ namespace gui
                CircuitLayout& layout,
                CircuitId circuitId,
                QWidget* parent)
-        : QOpenGLWidget(parent),
+        : CanvasBase(parent),
           spriteSheet("resources/Logisimp-spritesheet.png"),
           projectController(controller),
           circuitLayout(layout)
