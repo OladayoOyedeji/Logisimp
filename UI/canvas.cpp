@@ -156,47 +156,16 @@ namespace gui
 
     Wire* Canvas::findWire(const QPointF &screenPos) const
     {
-        const double tolerance = 8.0;
-        const double toleranceSquared = tolerance * tolerance;
-
-        for(auto it = wires.rbegin(); it != wires.rend(); ++it)
+        for (auto it = wires.rbegin();
+             it != wires.rend(); ++it)
         {
             Wire* wire = *it;
 
-            Port* start = wire->getStart();
-            Port* end = wire->getEnd();
-
-            QPointF a = camera.worldToScreen(QPointF(start->getX(), start->getY()));
-            QPointF b = camera.worldToScreen(QPointF(end->getX(), end->getY()));
-
-            double dx = b.x() - a.x();
-            double dy = b.y() - a.y();
-
-            double lengthSquared = dx * dx + dy * dy;
-
-            double t = 0.0;
-
-            if (lengthSquared > 0.0)
-            {
-                t = ((screenPos.x() - a.x()) * dx + (screenPos.y() - a.y()) * dy) / lengthSquared;
-
-                t = std::clamp(t, 0.0, 1.0);
-            }
-
-            double closestX = a.x() + t * dx;
-            double closestY = a.y() + t * dy;
-
-            double distanceX = screenPos.x() - closestX;
-            double distanceY = screenPos.y() - closestY;
-
-            double distanceSquared =
-                distanceX * distanceX + distanceY * distanceY;
-
-            if (distanceSquared <= toleranceSquared)
+            if (wire->contains(screenPos, camera, 6.0))
                 return wire;
         }
 
-        return NULL;
+        return nullptr;
     }
 
     void Canvas::deleteWire(Wire* wire)
@@ -857,11 +826,14 @@ namespace gui
         drawGrid(painter);
 
         // Draw Wires
-        for(Wire *wire : wires)
-            drawWire(painter, wire);
-
-        if(drawingWire)
-            drawTempWire(painter);
+        for (Wire* wire : wires)
+        {
+            QColor color = signalColor(wire->getStart()->getPortId());
+            wire->draw(painter, camera, color);
+        }
+        // Draw unfinished wire.
+        if (drawingWire)
+            Wire::drawPreview(painter, camera, wireStart, mousePosition);
 
         // Draw Gates / I/O Pins
         for(Gate *gate : gates)
@@ -891,16 +863,21 @@ namespace gui
 
             painter.restore();
 
-            /*
-            for(Port *port : gate->getInputPorts())
+            if (underMouse())
             {
-                drawPort(painter, port);
+                double worldX =
+                    camera.screenToWorldX(mousePosition.x());
+
+                double worldY =
+                    camera.screenToWorldY(mousePosition.y());
+
+                Port* hoveredPort = findport(worldX, worldY);
+
+                if (hoveredPort)
+                {
+                    hoveredPort->drawHover(painter, camera);
+                }
             }
-            for(Port *port : gate->getOutputPorts())
-            {
-                drawPort(painter, port);
-            }
-*/
         }
 
         drawGatePreview(painter);
@@ -910,56 +887,6 @@ namespace gui
     {
         // Update Viewport/Projection
         glViewport(0, 0, width, height);
-    }
-
-    void Canvas::drawPort(QPainter &painter, Port *port)
-    {
-        double screenX = camera.worldToScreenX(port->getX());
-        double screenY = camera.worldToScreenY(port->getY());
-
-        double radius = 5.0 * camera.getZoom();
-
-        QColor color = signalColor(port->getPortId());
-        
-        painter.setPen(QPen(color));
-        painter.setBrush(QBrush(color));
-
-        painter.drawEllipse(QPointF(screenX, screenY), radius, radius);
-        painter.setBrush(Qt::NoBrush);
-    }
-
-    void Canvas::drawWire(QPainter &painter, Wire *wire)
-    {
-        Port *start = wire->getStart();
-        Port *end = wire->getEnd();
-
-        QColor color = signalColor(start->getPortId());
-        
-        QPen wirePen(color);
-        wirePen.setWidthF(2.0);
-        painter.setPen(wirePen);
-
-        double x1 = camera.worldToScreenX(start->getX());
-        double y1 = camera.worldToScreenY(start->getY());
-
-        double x2 = camera.worldToScreenX(end->getX());
-        double y2 = camera.worldToScreenY(end->getY());
-
-        painter.drawLine(QPointF(x1, y1), QPointF(x2, y2));
-    }
-
-    void Canvas::drawTempWire(QPainter &painter)
-    {
-        QPen gridPen(QColor(128, 128, 128));
-        painter.setPen(gridPen);
-
-        if(wireStart == NULL)
-            return;
-
-        double startX = camera.worldToScreenX(wireStart->getX());
-        double startY = camera.worldToScreenY(wireStart->getY());
-
-        painter.drawLine(QPointF(startX, startY), mousePosition);
     }
 
     QColor Canvas::signalColor(PortId portId) const
@@ -1250,6 +1177,7 @@ namespace gui
 
             update();
         }
+        update();
     }
 
     void Canvas::mouseReleaseEvent(QMouseEvent *event)

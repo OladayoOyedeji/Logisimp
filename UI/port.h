@@ -6,9 +6,12 @@
 #include "Port.h"
 #include "Handles.h"
 
+class QPainter;
+
 namespace gui
 {
     class Gate;
+    class Camera;
 
     enum class PortType
     {
@@ -32,6 +35,8 @@ namespace gui
         PortId getPortId() const;
 
         Gate* getParentGate() const;
+
+        void drawHover(QPainter& painter, const Camera& camera) const;
     private:
         Gate *parentGate;
 
