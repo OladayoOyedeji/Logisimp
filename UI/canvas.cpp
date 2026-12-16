@@ -21,7 +21,7 @@ namespace gui
                CircuitLayout& layout,
                CircuitId circuitId,
                QWidget* parent)
-        : QOpenGLWidget(parent),
+        : CanvasBase(parent),
           spriteSheet("resources/Logisimp-spritesheet.png"),
           projectController(controller),
           circuitLayout(layout)
@@ -808,21 +808,47 @@ namespace gui
         }
     }
 
+#ifndef Q_OS_WASM
     void Canvas::initializeGL()
     {
         // OpenGL Initialization
         initializeOpenGLFunctions();
         glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
     }
-
-    void Canvas::paintGL()
+    void Canvas::resizeGL(int width, int height)
     {
-        QPainter painter(this);
+        // Update Viewport/Projection
+        glViewport(0, 0, width, height);
+    }
 
-        // Draw Background
+#else
+    void Canvas::resizeEvent(QResizeEvent* e)
+    {
+        QWidget::resizeEvent(e);
+        // anything resizeGL did with the size, using width() and height()
+    }
+#endif
+    // void Canvas::paintGL()
+    // {
+    //     QPainter painter(this);
+
+    //     // Draw Background
+    //     glClear(GL_COLOR_BUFFER_BIT);
+
+    // Draw Grid
+#ifdef Q_OS_WASM
+    void Canvas::paintEvent(QPaintEvent*)
+#else
+        void Canvas::paintGL()
+#endif
+    {
+#ifndef Q_OS_WASM
         glClear(GL_COLOR_BUFFER_BIT);
-
-        // Draw Grid
+#endif
+        QPainter painter(this);
+#ifdef Q_OS_WASM
+        painter.fillRect(rect(), QColor(0, 0, 0));   // use your real clear color
+#endif
         drawGrid(painter);
 
         // Draw Wires
@@ -1276,7 +1302,8 @@ namespace gui
         sPressed = false;
         dPressed = false;
 
-        QOpenGLWidget::focusOutEvent(event);
+        // QOpenGLWidget::focusOutEvent(event);
+        CanvasBase::focusOutEvent(event);
     }
 
     void Canvas::setPlacementTool(PlacementTool tool)

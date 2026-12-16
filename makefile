@@ -1,7 +1,6 @@
 .PHONY: p program e exe b build a asan g git r run c clean
 .PHONY: d docs do docs-open dc docs-clean
-.PHONY: uml uml-svg uml-ui uml-ui-svg
-
+ 
 DOXYGEN ?= doxygen
 
 # Detect operating system
@@ -26,7 +25,7 @@ ifeq ($(PLATFORM),windows)
     DATE_COMMAND := powershell -NoProfile -Command "Get-Date -Format 'yyyy-MM-dd HH:mm:ss'"
 else
     CMAKE_GENERATOR :=
-    EXECUTABLE := ./build/logisimp
+    EXECUTABLE := ./build/Logisimp
     REMOVE_BUILD := rm -rf build
     DOCS_INPUTS := Doxyfile include/. src/. docs/. $(shell find include src docs -mindepth 1)
     DATE_COMMAND := date '+%Y-%m-%d %H:%M:%S'
@@ -71,21 +70,6 @@ c clean:
 # Documentation
 d docs:
 	$(DOXYGEN) Doxyfile
-
-# Optional UML generation. Qt development packages are needed only for uml-ui*.
-uml: build
-	cmake --build build --target uml
-
-uml-svg: build
-	cmake --build build --target uml-svg
-
-uml-ui:
-	cmake -S UI -B build/ui $(CMAKE_GENERATOR)
-	cmake --build build/ui --target uml
-
-uml-ui-svg:
-	cmake -S UI -B build/ui $(CMAKE_GENERATOR)
-	cmake --build build/ui --target uml-svg
 
 $(DOCS_INDEX): $(DOCS_INPUTS)
 	$(MAKE) docs
