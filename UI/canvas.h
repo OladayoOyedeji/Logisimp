@@ -202,10 +202,6 @@ namespace gui
         void initializeGL() override;
         void paintGL() override;
         void resizeGL(int width, int height) override;
-#endif
-        void drawPort(QPainter&, Port*);
-        void drawWire(QPainter&, Wire*);
-        void drawTempWire(QPainter&);
 
         QColor signalColor(PortId) const;
 

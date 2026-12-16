@@ -1,5 +1,7 @@
 #include "port.h"
 #include "gate.h"
+#include "camera.h"
+#include <QPainter>
 
 namespace gui
 {
@@ -45,5 +47,25 @@ namespace gui
     Gate* Port::getParentGate() const
     {
         return parentGate;
+    }
+
+    void Port::drawHover(QPainter &painter, const Camera &camera) const
+    {
+        double x = camera.worldToScreenX(getX());
+        double y = camera.worldToScreenY(getY());
+
+        painter.save();
+
+        QPen pen(QColor(80, 220, 120));
+        pen.setWidthF(1.5);
+
+        painter.setPen(pen);
+        painter.setBrush(Qt::NoBrush);
+
+        double radius = 6.0;
+
+        painter.drawEllipse(QPointF(x, y), radius, radius);
+
+        painter.restore();
     }
 }
