@@ -909,11 +909,11 @@ namespace gui
         drawGatePreview(painter);
     }
 
-    void Canvas::resizeGL(int width, int height)
-    {
-        // Update Viewport/Projection
-        glViewport(0, 0, width, height);
-    }
+    // void Canvas::resizeGL(int width, int height)
+    // {
+    //     // Update Viewport/Projection
+    //     glViewport(0, 0, width, height);
+    // }
 
     QColor Canvas::signalColor(PortId portId) const
     {
