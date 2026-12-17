@@ -16,6 +16,7 @@
 #include "WireEdge.h"
 #include "Net.h"
 
+#include <atomic>
 #include <string>
 #include <vector>
 #include <unordered_map>
@@ -488,7 +489,8 @@ private:
     int next_net_id_;
 
     /// Number of active CircuitState objects using this blueprint.
-    mutable int active_states_;
+    /// Atomic because truth-table threads create states concurrently.
+    mutable std::atomic< int > active_states_;
 
     ProjectEdit * edit_; ///< Borrowed transaction authorizing coordinated edits.
 };

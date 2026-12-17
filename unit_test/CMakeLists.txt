@@ -25,6 +25,7 @@ add_executable(logic_tests
   src/TestDFlipFlop.cpp
   src/TestSRLatch.cpp
   src/TestFullAdder.cpp
+  src/TestTruthTable.cpp
 )
 
 target_include_directories(logic_tests PRIVATE include)

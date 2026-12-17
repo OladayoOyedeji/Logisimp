@@ -1,15 +1,20 @@
 # Theme: Doxygen Awesome v2.5.0, vendored in docs/theme.
 
 PROJECT_NAME           = Logisimp
-PROJECT_BRIEF          = "TODO"
+PROJECT_BRIEF          = "Logic circuit simulator"
 OUTPUT_DIRECTORY       = build/docs
 OUTPUT_LANGUAGE        = English
 
-# Document the core (include, src) and guides (docs). 
-INPUT                  = include src docs
+# Document the logic engine (backend), the Qt frontend (UI) and the guides (docs).
+INPUT                  = backend/include backend/src UI docs
 FILE_PATTERNS          = *.h *.cpp *.md
 RECURSIVE              = YES
-EXCLUDE                = docs/theme
+# Test.h and Test.cpp are archived code that is entirely commented out.
+EXCLUDE                = docs/theme \
+                         backend/include/Test.h \
+                         backend/src/Test.cpp \
+                         backend/include/README.md \
+                         backend/src/README.md
 USE_MDFILE_AS_MAINPAGE  = docs/index.md
 MARKDOWN_SUPPORT       = YES
 EXTRACT_ALL            = NO

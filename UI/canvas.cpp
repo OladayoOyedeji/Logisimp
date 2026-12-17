@@ -45,7 +45,6 @@ namespace gui
 
         connect(&cameraTimer, &QTimer::timeout,
                 this, &Canvas::updateCamera);
-        cameraTimer.start();
     }
 
     Canvas::~Canvas()
@@ -68,6 +67,24 @@ namespace gui
     double Canvas::snapToGrid(double value)
     {
         return std::round(value/gridsize) * gridsize;
+    }
+
+    void Canvas::updateCameraTimer()
+    {
+        bool moving = wPressed || aPressed || sPressed || dPressed;
+
+        if (moving && !cameraTimer.isActive())
+            cameraTimer.start();
+        else if (!moving)
+            cameraTimer.stop();
+    }
+
+    void Canvas::reportError(const QString& what, const std::exception& e)
+    {
+        QString message = what + ": " + QString::fromUtf8(e.what());
+
+        qWarning().noquote() << message;
+        emit statusMessage(message);
     }
 
     void Canvas::updateCamera()
@@ -94,10 +111,26 @@ namespace gui
     
     void Canvas::deleteSelectedGate()
     {
-        if(selectedGate == NULL)
+        deleteGate(selectedGate);
+    }
+
+    Gate* Canvas::findGate(double worldX, double worldY) const
+    {
+        // Search from the top of the drawing order down.
+        for (auto it = gates.rbegin(); it != gates.rend(); ++it)
+        {
+            if ((*it)->contains(worldX, worldY))
+                return *it;
+        }
+
+        return nullptr;
+    }
+
+    void Canvas::deleteGate(Gate *gateToDelete)
+    {
+        if(gateToDelete == NULL)
             return;
 
-        Gate *gateToDelete = selectedGate;
         ComponentId id = gateToDelete->getComponentId();
 
         try
@@ -106,8 +139,7 @@ namespace gui
         }
         catch (const std::exception& e)
         {
-            std::cerr << "Unable to delete component: "
-                      << e.what() << '\n';
+            reportError("Unable to delete component", e);
             return;
         }
 
@@ -146,8 +178,13 @@ namespace gui
         if(it != gates.end())
             gates.erase(it);
 
-        selectedGate = NULL;
-        draggingGate = false;
+        if (selectedGate == gateToDelete)
+        {
+            selectedGate = NULL;
+            draggingGate = false;
+        }
+
+        hoveredPort = nullptr;
 
         delete gateToDelete;
 
@@ -294,14 +331,14 @@ namespace gui
         try
         {
             if (!editorController->run_simulation())
-                std::cerr << "Simulation did not converge\n";
+                emit statusMessage(
+                    "Simulation did not settle: the circuit may oscillate");
 
             update();
         }
         catch (const std::exception& e)
         {
-            std::cerr << "Simulation failed: "
-                      << e.what() << '\n';
+            reportError("Simulation failed", e);
         }
     }
 
@@ -633,6 +670,11 @@ namespace gui
         return true;
     }
 
+    CircuitId Canvas::circuitId() const
+    {
+        return editorController->circuit_id();
+    }
+
     int Canvas::getCircuitInputCount() const
     {
         int count = 0;
@@ -888,22 +930,14 @@ namespace gui
             gate->draw(painter, spriteSheet, screenX, screenY, camera.getZoom());
 
             painter.restore();
+        }
 
-            if (underMouse())
-            {
-                double worldX =
-                    camera.screenToWorldX(mousePosition.x());
+        if (underMouse())
+        {
+            QPointF worldPos = camera.screenToWorld(mousePosition);
 
-                double worldY =
-                    camera.screenToWorldY(mousePosition.y());
-
-                Port* hoveredPort = findport(worldX, worldY);
-
-                if (hoveredPort)
-                {
-                    hoveredPort->drawHover(painter, camera);
-                }
-            }
+            if (Port* port = findport(worldPos.x(), worldPos.y()))
+                port->drawHover(painter, camera);
         }
 
         drawGatePreview(painter);
@@ -976,8 +1010,12 @@ namespace gui
                 update();
             }
 
-            deleteSelectedGate();
-            deleteWire(findWire(mousePosition));
+            // Delete only what is under the cursor: a gate first,
+            // otherwise a wire. Empty space deletes nothing.
+            if (Gate* gate = findGate(worldX, worldY))
+                deleteGate(gate);
+            else
+                deleteWire(findWire(mousePosition));
 
             return;
         }
@@ -1092,8 +1130,7 @@ namespace gui
                     }
                     catch (const std::exception& e)
                     {
-                        std::cerr << "Connection failed: "
-                                  << e.what() << '\n';
+                        reportError("Connection failed", e);
 
                         wireStart = nullptr;
                         drawingWire = false;
@@ -1182,8 +1219,7 @@ namespace gui
                 }
                 catch (const std::exception& e)
                 {
-                    std::cerr << "Unable to move component: "
-                              << e.what() << '\n';
+                    reportError("Unable to move component", e);
                 }
             }
             
@@ -1203,7 +1239,24 @@ namespace gui
 
             update();
         }
+
+        // Repaint when the port highlight moves on or off a port.
+        const Port* portUnderMouse = findport(worldX, worldY);
+
+        if (portUnderMouse != hoveredPort)
+        {
+            hoveredPort = portUnderMouse;
+            update();
+        }
+    }
+
+    void Canvas::leaveEvent(QEvent* event)
+    {
+        // Clear the hover highlight.
+        hoveredPort = nullptr;
         update();
+
+        CanvasBase::leaveEvent(event);
     }
 
     void Canvas::mouseReleaseEvent(QMouseEvent *event)
@@ -1243,8 +1296,7 @@ namespace gui
             }
             catch (const std::exception& e)
             {
-                std::cerr << "Input toggle failed: "
-                          << e.what() << '\n';
+                reportError("Input toggle failed", e);
             }
 
             return;
@@ -1281,10 +1333,16 @@ namespace gui
             sPressed = true;
         if(event->key() == Qt::Key_D)
             dPressed = true;
+
+        updateCameraTimer();
     }
 
     void Canvas::keyReleaseEvent(QKeyEvent *event)
     {
+        // Held keys send repeated release/press pairs; ignore them.
+        if (event->isAutoRepeat())
+            return;
+
         if (event->key() == Qt::Key_W)
             wPressed = false;
         if (event->key() == Qt::Key_A)
@@ -1293,6 +1351,8 @@ namespace gui
             sPressed = false;
         if (event->key() == Qt::Key_D)
             dPressed = false;
+
+        updateCameraTimer();
     }
 
     void Canvas::focusOutEvent(QFocusEvent *event)
@@ -1301,6 +1361,8 @@ namespace gui
         aPressed = false;
         sPressed = false;
         dPressed = false;
+
+        updateCameraTimer();
 
         // QOpenGLWidget::focusOutEvent(event);
         CanvasBase::focusOutEvent(event);
@@ -1407,12 +1469,11 @@ namespace gui
             painter.setBrush(QColor(80, 80, 80));
             painter.drawRect(pinRect);
 
-            painter.setPen(Qt::white);
-            painter.drawText(
+            drawFittedLabel(
+                painter,
                 pinRect,
-                Qt::AlignCenter,
-                activeTool == PlacementTool::Input
-                    ? "IN" : "OUT"
+                activeTool == PlacementTool::Input ? "IN" : "OUT",
+                QColor(80, 80, 80)
                 );
 
             break;

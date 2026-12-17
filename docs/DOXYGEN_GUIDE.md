@@ -76,6 +76,10 @@ Document special values, units, and ownership when relevant. Use a multiline Dox
 
 ## Generate documentation
 
+You need Doxygen and Graphviz (`dot`, for the include diagrams). The one
+config is the `Doxyfile` in the repository root; it documents `backend/`,
+`UI/` and `docs/`, and writes to `build/docs/html`.
+
 From the repository root:
 
 ```sh
@@ -87,3 +91,11 @@ To view:
 ```sh
 make do
 ```
+
+## Frontend pitfalls
+
+- Name the namespace in `@class` when the comment sits outside it:
+  `@class gui::Canvas`, not `@class Canvas`. Otherwise Doxygen documents a
+  different class, or the backend class with the same name.
+- `@file` must match the file name exactly, including case: `circuit.h`,
+  not `Circuit.h`, because the backend has its own `Circuit.h`.

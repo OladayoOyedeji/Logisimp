@@ -1,12 +1,12 @@
 /**
- * @file Circuit.h
+ * @file circuit.h
  * @author Ethan Graham
  * @date 10/19/2026
  * @brief Base class for circuit elements
  */
 
 /**
- * @class Circuit
+ * @class gui::Circuit
  * @brief Abstract base class for graphical circuit elements
  *
  * @details 
