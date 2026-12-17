@@ -21,13 +21,13 @@ ifeq ($(PLATFORM),windows)
     EXECUTABLE := ./build/logisimp.exe
     REMOVE_BUILD := powershell -NoProfile -Command "Remove-Item -Recurse -Force -ErrorAction SilentlyContinue build"
     OPEN_FILE = cmd /c start "" "$(subst /,\,$(abspath $(1)))"
-    DOCS_INPUTS := Doxyfile $(shell git ls-files include src docs)
+    DOCS_INPUTS := Doxyfile $(shell git ls-files backend UI docs)
     DATE_COMMAND := powershell -NoProfile -Command "Get-Date -Format 'yyyy-MM-dd HH:mm:ss'"
 else
     CMAKE_GENERATOR :=
     EXECUTABLE := ./build/Logisimp
     REMOVE_BUILD := rm -rf build
-    DOCS_INPUTS := Doxyfile include/. src/. docs/. $(shell find include src docs -mindepth 1)
+    DOCS_INPUTS := Doxyfile $(shell find backend/include backend/src UI docs -type f)
     DATE_COMMAND := date '+%Y-%m-%d %H:%M:%S'
 
     ifeq ($(PLATFORM),macos)

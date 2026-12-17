@@ -35,6 +35,6 @@ void CircuitController::bindPorts(gui::Gate& visualGate,
     // For each matching input:
     // visualInputs[i]->setLogicPort(&logicalInput);
 
-    // For each matching Ouput:
+    // For each matching Output:
     // visualOutputs[i]->setLogicPort(&logicalOutput);
 }

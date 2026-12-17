@@ -16,9 +16,7 @@ bool gui::ProjectSerializer::save(const QString &filePath, const QJsonObject &pr
         return false;
     }
 
-    QJsonDocument document(projectData);
-
-    QByteArray data = document.toJson(QJsonDocument::Indented);
+    QByteArray data = toBytes(projectData);
 
     if(file.write(data) != data.size())
     {
@@ -39,9 +37,19 @@ bool gui::ProjectSerializer::load(const QString &filePath, QJsonObject &projectD
         return false;
     }
 
+    return fromBytes(file.readAll(), projectData);
+}
+
+QByteArray gui::ProjectSerializer::toBytes(const QJsonObject &projectData)
+{
+    return QJsonDocument(projectData).toJson(QJsonDocument::Indented);
+}
+
+bool gui::ProjectSerializer::fromBytes(const QByteArray &data, QJsonObject &projectData)
+{
     QJsonParseError error;
 
-    QJsonDocument document = QJsonDocument::fromJson(file.readAll(), &error);
+    QJsonDocument document = QJsonDocument::fromJson(data, &error);
 
     if(error.error != QJsonParseError::NoError ||
         !document.isObject())

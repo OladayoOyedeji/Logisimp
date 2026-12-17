@@ -34,6 +34,8 @@ public:
     void refreshProjectTree();
     void createCircuitCanvas(CircuitId id);
     void switchCircuit(CircuitId id);
+private:
+    void openProjectData(const QByteArray& data);
 private slots:
     void on_actionOpen_triggered();
     void on_actionSaveAs_triggered();
@@ -43,6 +45,7 @@ private slots:
     void on_CopyCircuitButton_clicked();
     void on_DeleteCircuitButton_clicked();
     void on_PlaceCircuitButton_clicked();
+    void on_TruthTableButton_clicked();
 
     void on_ProjectTree_itemClicked(
         QTreeWidgetItem* item,

@@ -5,7 +5,7 @@
  */
 
 /**
- * @class Canvas
+ * @class gui::Canvas
  * @brief This class provides an interactive graphical workspace
  *        for circuit components
  *
@@ -111,10 +111,13 @@ namespace gui
         /**
          * @brief Canvas constructor
          *
-         *Initializes the canvas
-         *and for now initializes an AND, OR, and NOT gate
+         * Opens an editor on the circuit and starts a runtime
+         * instance of it, so the canvas can show live signals.
          *
-         * @param parent Parent QWidget
+         * @param controller Project controller that owns the circuit
+         * @param layout     Canvas positions of the circuit's components
+         * @param circuitId  Circuit to edit on this canvas
+         * @param parent     Parent QWidget
          */
         Canvas(ProjectController& controller,
                CircuitLayout& layout,
@@ -154,13 +157,18 @@ namespace gui
         void updateCamera();
 
         /**
-         * @brief Creats a new gate object relative to the mouse's coordinates
+         * @brief Adds a visual gate to the workspace at a world position
          *
-         * @param newGate New gate to place in the workspace
-         * @param logicGate New logical gate component set to visual gate
+         * @param newGate     Visual gate to place; the canvas takes ownership
+         * @param componentId Logical component the gate represents
+         * @param worldX      Horizontal world coordinate
+         * @param worldY      Vertical world coordinate
          */
-        void placeGate(Gate*, ComponentId, double, double);
+        void placeGate(Gate* newGate, ComponentId componentId,
+                       double worldX, double worldY);
         void deleteSelectedGate();
+        void deleteGate(Gate*);
+        Gate* findGate(double worldX, double worldY) const;
 
         Wire* findWire(const QPointF&) const;
         void deleteWire(Wire*);
@@ -184,6 +192,9 @@ namespace gui
         bool deserialize(const QJsonObject& projectData);
 
         bool clearCircuit();
+
+        /// The circuit this canvas edits.
+        CircuitId circuitId() const;
 
         int getCircuitInputCount() const;
         int getCircuitOutputCount() const;
@@ -291,6 +302,16 @@ namespace gui
         void keyReleaseEvent(QKeyEvent *event) override;
 
         void focusOutEvent(QFocusEvent* event) override;
+        void leaveEvent(QEvent* event) override;
+
+    signals:
+        /**
+         * @brief Reports a message for the user, such as an error,
+         *        to be shown in the window's status bar
+         *
+         * @param message Text to display
+         */
+        void statusMessage(const QString& message);
 
     public slots:
         void setPlacementTool(PlacementTool tool);
@@ -319,6 +340,13 @@ namespace gui
 
         Port *wireStart = nullptr;
         bool drawingWire = false;
+
+        // Port under the cursor at the last repaint, compared only
+        // by address to decide whether the hover highlight changed
+        const Port *hoveredPort = nullptr;
+
+        void updateCameraTimer();
+        void reportError(const QString& what, const std::exception& e);
         
         std::vector<Gate*> gates;
         std::vector<Wire*> wires;

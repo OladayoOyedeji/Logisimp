@@ -1,11 +1,46 @@
 #pragma once
 
+#include <QFontMetricsF>
+#include <algorithm>
+
 #include "gate.h"
 #include "port.h"
 #include "spritesheet.h"
 
 namespace gui
 {
+    /**
+     * @brief Draws a label centred in a box, scaled so it always fits
+     *
+     * The font size follows the box, so labels zoom with the canvas,
+     * and shrinks further for text that would be wider than the box.
+     * The text is black on light fills and white on dark fills.
+     */
+    inline void drawFittedLabel(QPainter &painter, const QRectF &box,
+                                const QString &text, const QColor &fill)
+    {
+        QFont font = painter.font();
+        double pixelSize = box.height() * 0.5;
+
+        font.setPixelSize(std::max(1, static_cast<int>(pixelSize)));
+        QFontMetricsF metrics(font);
+        double available = box.width() * 0.85;
+        double textWidth = metrics.horizontalAdvance(text);
+
+        if (textWidth > available)
+            font.setPixelSize(std::max(1, static_cast<int>(
+                pixelSize * available / textWidth)));
+
+        painter.save();
+        painter.setFont(font);
+        // Perceived brightness, so yellow counts as light.
+        double brightness = 0.299 * fill.redF()
+                          + 0.587 * fill.greenF()
+                          + 0.114 * fill.blueF();
+        painter.setPen(brightness > 0.6 ? Qt::black : Qt::white);
+        painter.drawText(box, Qt::AlignCenter, text);
+        painter.restore();
+    }
     class AndGate : public Gate
     {
     public:
@@ -291,17 +326,16 @@ namespace gui
                              screenY - screenHeight / 2.0,
                              screenWidth, screenHeight);
 
-            painter.setPen(Qt::white);
-            
-            painter.drawText(
+            drawFittedLabel(
+                painter,
                 QRectF(
                     screenX - screenWidth / 2.0,
                     screenY - screenHeight / 2.0,
                     screenWidth,
                     screenHeight
                     ),
-                Qt::AlignCenter,
-                "IN"
+                "IN",
+                QColor(80, 80, 80)
                 );
         }
         
@@ -350,17 +384,16 @@ namespace gui
                              screenY - screenHeight / 2.0,
                              screenWidth, screenHeight);
 
-            painter.setPen(Qt::white);
-            
-            painter.drawText(
+            drawFittedLabel(
+                painter,
                 QRectF(
                     screenX - screenWidth / 2.0,
                     screenY - screenHeight / 2.0,
                     screenWidth,
                     screenHeight
                     ),
-                Qt::AlignCenter,
-                "OUT"
+                "OUT",
+                displayColor
                 );
         }
         

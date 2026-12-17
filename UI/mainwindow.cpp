@@ -13,6 +13,23 @@
 #include "projectserializer.h"
 #include <QFileDialog>
 #include <QMessageBox>
+#include <QStatusBar>
+#include <QApplication>
+#include <QElapsedTimer>
+#include "truthtabledialog.h"
+#include "TruthTable.h"
+#include "Circuit.h"
+
+namespace
+{
+    // Bigger tables freeze the window while they compute. The web build has
+    // one thread, so it gets a smaller limit (about 0.3 s instead of ~4 s).
+#ifdef Q_OS_WASM
+    constexpr int MAX_TRUTH_TABLE_BITS_SHOWN = 12;
+#else
+    constexpr int MAX_TRUTH_TABLE_BITS_SHOWN = 16;
+#endif
+}
 #include <QDebug>
 #include <QJsonArray>
 #include <QStringList>
@@ -237,6 +254,13 @@ void MainWindow::createCircuitCanvas(CircuitId id)
 
     circuitStack->addWidget(newCanvas);
 
+    // Show canvas errors in the status bar, where users can see them.
+    connect(newCanvas, &gui::Canvas::statusMessage,
+            this, [this](const QString& message)
+            {
+                statusBar()->showMessage(message, 8000);
+            });
+
     circuitCanvases.insert(key, newCanvas);
 }
 
@@ -256,6 +280,7 @@ void MainWindow::switchCircuit(CircuitId id)
     // Move gate toolbar to active Canvas.
     ui->GateToolBar->setParent(canvas);
     ui->GateToolBar->move(10, 10);
+    ui->GateToolBar->adjustSize(); // Fit the buttons, not the .ui's fixed size.
     ui->GateToolBar->show();
     ui->GateToolBar->raise();
 
@@ -281,30 +306,28 @@ void MainWindow::switchCircuit(CircuitId id)
 
 void MainWindow::on_actionOpen_triggered()
 {
-    qDebug() << "Open action triggered!";
+    // getOpenFileContent works on every platform. In the browser it is
+    // the only way to read a file the user picks; it returns at once
+    // and calls back once the file has been read.
+    QFileDialog::getOpenFileContent(
+        "Logisimp Files (*.logisimp)",
+        [this](const QString& fileName, const QByteArray& data)
+        {
+            if (fileName.isEmpty())
+                return; // Cancelled.
 
-    QString filePath = QFileDialog::getOpenFileName(
-        this,
-        "Open Project",
-        "",
-        "Logisimp Files (*.logisimp)"
+            openProjectData(data);
+        },
+        this
         );
+}
 
-    qDebug() << "Selected file:" << filePath;
-
-    if (filePath.isEmpty())
-    {
-        qDebug() << "No file selected.";
-        return;
-    }
-
+void MainWindow::openProjectData(const QByteArray& data)
+{
     QJsonObject projectData;
 
-    if (!gui::ProjectSerializer::load(
-            filePath, projectData))
+    if (!gui::ProjectSerializer::fromBytes(data, projectData))
     {
-        qDebug() << "Loading failed!";
-
         QMessageBox::warning(
             this,
             "Loading Error",
@@ -313,9 +336,6 @@ void MainWindow::on_actionOpen_triggered()
 
         return;
     }
-
-    qDebug() << "JSON successfully parsed.";
-    qDebug() << "Version:" << projectData["version"];
 
     if (projectData["version"].toInt(-1) != 1)
     {
@@ -328,9 +348,6 @@ void MainWindow::on_actionOpen_triggered()
         return;
     }
 
-    qDebug() << "Project loaded successfully!";
-    qDebug() << projectData;
-
     if (!canvas->deserialize(projectData))
     {
         QMessageBox::warning(
@@ -342,15 +359,24 @@ void MainWindow::on_actionOpen_triggered()
         return;
     }
 
-    QMessageBox::information(
-        this,
-        "Loading Successful",
-        "Circuit restored successfully!"
-        );
+    statusBar()->showMessage("Project loaded.", 4000);
 }
 
 void MainWindow::on_actionSaveAs_triggered()
 {
+    QJsonObject projectData = canvas->serialize();
+
+#ifdef Q_OS_WASM
+    // The browser has no file system to write to: hand the bytes to
+    // the browser, which downloads them or asks where to save them.
+    QFileDialog::saveFileContent(
+        gui::ProjectSerializer::toBytes(projectData),
+        "project.logisimp",
+        this
+        );
+
+    statusBar()->showMessage("Project downloaded.", 4000);
+#else
     QString filePath = QFileDialog::getSaveFileName(
         this,
         "Save Project",
@@ -367,8 +393,6 @@ void MainWindow::on_actionSaveAs_triggered()
         filePath += ".logisimp";
     }
 
-    QJsonObject projectData = canvas->serialize();
-
     if (!gui::ProjectSerializer::save(
             filePath, projectData))
     {
@@ -381,11 +405,8 @@ void MainWindow::on_actionSaveAs_triggered()
         return;
     }
 
-    QMessageBox::information(
-        this,
-        "Saving Successful",
-        "Project saved successfully!"
-        );
+    statusBar()->showMessage("Project saved.", 4000);
+#endif
 }
 
 void MainWindow::on_CreateCircuitButton_clicked()
@@ -832,4 +853,84 @@ void MainWindow::on_ProjectTree_itemClicked(QTreeWidgetItem *item, int column)
     CircuitId id{data.toInt()};
 
     switchCircuit(id);
+}
+
+void MainWindow::on_TruthTableButton_clicked()
+{
+    if (!canvas)
+        return;
+
+    CircuitId id = canvas->circuitId();
+
+    const ::Circuit* circuit = nullptr;
+    for (const ::Circuit* candidate : projectController.circuits())
+    {
+        if (candidate->id() == id)
+            circuit = candidate;
+    }
+
+    if (!circuit)
+        return;
+
+    QString name = QString::fromStdString(circuit->name());
+
+    if (circuit->output_pins().empty())
+    {
+        QMessageBox::information(
+            this,
+            "Truth Table",
+            "Add at least one output pin to \"" + name + "\" to see its truth table."
+            );
+        return;
+    }
+
+    int bits = truth_table_input_bits(*circuit);
+
+    if (bits > MAX_TRUTH_TABLE_BITS_SHOWN)
+    {
+        QMessageBox::information(
+            this,
+            "Truth Table",
+            QString("\"%1\" has %2 input bits. Truth tables are limited to %3 "
+                    "(%4 rows).")
+                .arg(name)
+                .arg(bits)
+                .arg(MAX_TRUTH_TABLE_BITS_SHOWN)
+                .arg(1 << MAX_TRUTH_TABLE_BITS_SHOWN)
+            );
+        return;
+    }
+
+    TruthTable table;
+    QElapsedTimer timer;
+
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    timer.start();
+
+    try
+    {
+        table = generate_truth_table(*circuit);
+    }
+    catch (const std::exception& e)
+    {
+        QApplication::restoreOverrideCursor();
+        QMessageBox::warning(this, "Truth Table", QString::fromUtf8(e.what()));
+        return;
+    }
+
+    qint64 elapsed = timer.elapsed();
+    QApplication::restoreOverrideCursor();
+
+    QString summary =
+        QString("%1 rows, computed in %2 ms on %3 thread%4. "
+                "Each row starts from a reset circuit, so circuits that "
+                "store a value, like latches, show X where they would hold it.")
+            .arg(table.rows.size())
+            .arg(elapsed)
+            .arg(table.threads_used)
+            .arg(table.threads_used == 1 ? "" : "s");
+
+    auto* dialog = new gui::TruthTableDialog(std::move(table), name, summary, this);
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    dialog->show();
 }

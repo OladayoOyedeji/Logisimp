@@ -15,6 +15,7 @@ qt_add_executable(Logisimp
     camera.cpp camera.h
     projectserializer.cpp projectserializer.h
     customgate.cpp customgate.h
+    truthtabledialog.cpp truthtabledialog.h
     # app_resources.qrc   <- add your .qrc file here (path relative to UI/)
 )
 
