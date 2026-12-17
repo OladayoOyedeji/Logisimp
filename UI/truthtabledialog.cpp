@@ -7,7 +7,6 @@
 #include <QDialogButtonBox>
 #include <QFont>
 #include <QHeaderView>
-#include <QLabel>
 #include <QPushButton>
 #include <QTableView>
 #include <QVBoxLayout>
@@ -141,7 +140,6 @@ namespace gui
 
     TruthTableDialog::TruthTableDialog(TruthTable tableData,
                                        const QString& title,
-                                       const QString& summary,
                                        QWidget* parent)
         : QDialog(parent), table(std::move(tableData))
     {
@@ -149,10 +147,6 @@ namespace gui
         resize(520, 560);
 
         auto* layout = new QVBoxLayout(this);
-
-        auto* info = new QLabel(summary, this);
-        info->setWordWrap(true);
-        layout->addWidget(info);
 
         auto* view = new QTableView(this);
         view->setModel(new TruthTableModel(table, view));

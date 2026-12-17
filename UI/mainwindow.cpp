@@ -15,7 +15,6 @@
 #include <QMessageBox>
 #include <QStatusBar>
 #include <QApplication>
-#include <QElapsedTimer>
 #include "truthtabledialog.h"
 #include "TruthTable.h"
 #include "Circuit.h"
@@ -902,10 +901,8 @@ void MainWindow::on_TruthTableButton_clicked()
     }
 
     TruthTable table;
-    QElapsedTimer timer;
 
     QApplication::setOverrideCursor(Qt::WaitCursor);
-    timer.start();
 
     try
     {
@@ -918,19 +915,9 @@ void MainWindow::on_TruthTableButton_clicked()
         return;
     }
 
-    qint64 elapsed = timer.elapsed();
     QApplication::restoreOverrideCursor();
 
-    QString summary =
-        QString("%1 rows, computed in %2 ms on %3 thread%4. "
-                "Each row starts from a reset circuit, so circuits that "
-                "store a value, like latches, show X where they would hold it.")
-            .arg(table.rows.size())
-            .arg(elapsed)
-            .arg(table.threads_used)
-            .arg(table.threads_used == 1 ? "" : "s");
-
-    auto* dialog = new gui::TruthTableDialog(std::move(table), name, summary, this);
+    auto* dialog = new gui::TruthTableDialog(std::move(table), name, this);
     dialog->setAttribute(Qt::WA_DeleteOnClose);
     dialog->show();
 }
