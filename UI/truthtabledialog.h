@@ -24,14 +24,12 @@ namespace gui
 
     public:
         /**
-         * @param table   Table to show; the dialog keeps its own copy
-         * @param title   Circuit name for the window title
-         * @param summary One line describing how the table was computed
-         * @param parent  Parent widget
+         * @param table  Table to show; the dialog keeps its own copy
+         * @param title  Circuit name for the window title
+         * @param parent Parent widget
          */
         TruthTableDialog(TruthTable table,
                          const QString& title,
-                         const QString& summary,
                          QWidget* parent = nullptr);
 
     private:
